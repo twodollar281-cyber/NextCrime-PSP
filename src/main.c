@@ -626,12 +626,16 @@ int main(void) {
         for (i = 0; i < (int)(sizeof(buildings)/sizeof(buildings[0])); ++i)
             draw_building(&buildings[i]);
 
-        draw_tree(-8,-10); draw_tree(8,-10);\n        draw_tree(-18,-10); draw_tree(18,-10);
-        draw_tree(-8,10); draw_tree(8,10);\n        draw_tree(-18,10); draw_tree(18,10);
+        draw_tree(-8,-10); draw_tree(8,-10);
+        draw_tree(-18,-10); draw_tree(18,-10);
+        draw_tree(-8,10); draw_tree(8,10);
+        draw_tree(-18,10); draw_tree(18,10);
         draw_tree(-24,-10); draw_tree(24,-10);
         draw_tree(-24,10); draw_tree(24,10);
-        draw_lamp(-7,-7); draw_lamp(7,-7);\n        draw_lamp(-27,-7); draw_lamp(27,7);
-        draw_lamp(-7,7); draw_lamp(7,7);\n        draw_lamp(-27,7); draw_lamp(27,-7);
+        draw_lamp(-7,-7); draw_lamp(7,-7);
+        draw_lamp(-27,-7); draw_lamp(27,7);
+        draw_lamp(-7,7); draw_lamp(7,7);
+        draw_lamp(-27,7); draw_lamp(27,-7);
         draw_bench(-9.2f,-7.0f); draw_bench(9.2f,7.0f);
         draw_traffic_light(-4.75f,-4.75f,0);
         draw_traffic_light(4.75f,4.75f,1);
