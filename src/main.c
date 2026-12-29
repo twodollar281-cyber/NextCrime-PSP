@@ -13,6 +13,7 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 #define SCREEN_WIDTH 480
 #define SCREEN_HEIGHT 272
 #define LIST_SIZE (256 * 1024)
+#define PI 3.14159265358979323846f
 
 static unsigned int __attribute__((aligned(16))) display_list[LIST_SIZE];
 
@@ -20,6 +21,10 @@ typedef struct { unsigned int color; float x, y, z; } Vertex;
 typedef struct { float x, z, w, h, d; unsigned int color; } Building;
 
 static float player_x = 0.0f, player_z = 0.0f, player_yaw = 0.0f;
+static float car_x = 0.0f, car_z = -5.2f, car_yaw = 0.0f;
+static float car_speed = 0.0f;
+static float walk_phase = 0.0f;
+static int driving = 0;
 
 static const Vertex cube_vertices[] = {
     {0xff3030e0,-1,-1,1},{0xff3030e0,1,-1,1},{0xff5050ff,1,1,1},
@@ -56,18 +61,45 @@ static void draw_box(float x, float y, float z, float sx, float sy, float sz, un
     }
 }
 
+static void draw_wheel(float x, float y, float z) {
+    Vertex v[216];
+    int i, n = 0;
+    const int segments = 12;
+    const float half = 0.19f, radius = 0.36f;
+    for (i = 0; i < segments; ++i) {
+        float a = (2.0f * PI * (float)i) / (float)segments;
+        float b = (2.0f * PI * (float)(i + 1)) / (float)segments;
+        float ay = cosf(a) * radius, az = sinf(a) * radius;
+        float by = cosf(b) * radius, bz = sinf(b) * radius;
+        float xl = x - half, xr = x + half;
+        /* Tyre side wall */
+        v[n++] = (Vertex){0xff171a1e,xl,y+ay,z+az};
+        v[n++] = (Vertex){0xff171a1e,xr,y+ay,z+az};
+        v[n++] = (Vertex){0xff171a1e,xr,y+by,z+bz};
+        v[n++] = (Vertex){0xff171a1e,xl,y+ay,z+az};
+        v[n++] = (Vertex){0xff171a1e,xr,y+by,z+bz};
+        v[n++] = (Vertex){0xff171a1e,xl,y+by,z+bz};
+        /* Metallic hub caps on both sides */
+        v[n++] = (Vertex){0xffaeb7bd,xr,y,z};
+        v[n++] = (Vertex){0xffaeb7bd,xr,y+ay*0.70f,z+az*0.70f};
+        v[n++] = (Vertex){0xffaeb7bd,xr,y+by*0.70f,z+bz*0.70f};
+        v[n++] = (Vertex){0xffaeb7bd,xl,y,z};
+        v[n++] = (Vertex){0xffaeb7bd,xl,y+by*0.70f,z+bz*0.70f};
+        v[n++] = (Vertex){0xffaeb7bd,xl,y+ay*0.70f,z+az*0.70f};
+    }
+    sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
+                    n, NULL, v);
+}
+
 static void draw_building(const Building *b) {
     float y = b->h;
+    int row, col;
     draw_box(b->x, y, b->z, b->w, b->h, b->d, b->color);
     draw_box(b->x, y + b->h + 0.12f, b->z, b->w + 0.12f, 0.12f, b->d + 0.12f, 0xff343b46);
-    /* Simple bright facade windows on the street-facing side. */
-    {
-        int row, col;
-        for (row = 0; row < (int)(b->h / 1.3f) && row < 5; ++row) {
-            for (col = -1; col <= 1; ++col) {
-                draw_box(b->x + col * (b->w * 0.48f), 1.0f + row * 1.25f,
-                         b->z + b->d + 0.025f, 0.22f, 0.28f, 0.035f, 0xff78b6ce);
-            }
+    for (row = 0; row < (int)(b->h / 1.3f) && row < 5; ++row) {
+        for (col = -1; col <= 1; ++col) {
+            draw_box(b->x + col * (b->w * 0.48f), 1.0f + row * 1.25f,
+                     b->z + b->d + 0.025f, 0.22f, 0.28f, 0.035f, 0xff78b6ce);
         }
     }
 }
@@ -81,6 +113,98 @@ static void draw_tree(float x, float z) {
 static void draw_lamp(float x, float z) {
     draw_box(x, 2.1f, z, 0.09f, 2.1f, 0.09f, 0xff35383b);
     draw_box(x, 4.25f, z, 0.48f, 0.10f, 0.18f, 0xffffdf91);
+}
+
+static void draw_player(void) {
+    float swing = sinf(walk_phase) * 0.48f;
+    sceGumPushMatrix();
+    {
+        ScePspFVector3 p = {player_x,0.0f,player_z};
+        sceGumTranslate(&p);
+        sceGumRotateY(player_yaw);
+
+        /* Jacket, collar and belt */
+        draw_box(0,1.08f,0,0.39f,0.48f,0.24f,0xff263f72);
+        draw_box(0,0.76f,0,0.37f,0.08f,0.25f,0xff34343a);
+        draw_box(0,1.47f,0,0.13f,0.13f,0.13f,0xffbd896d);
+
+        /* Head, hair, ears and simple face details */
+        draw_box(0,1.88f,0,0.25f,0.29f,0.23f,0xffc99470);
+        draw_box(0,2.12f,0.015f,0.26f,0.09f,0.24f,0xff30251f);
+        draw_box(-0.265f,1.90f,0,0.055f,0.10f,0.08f,0xffbd896d);
+        draw_box(0.265f,1.90f,0,0.055f,0.10f,0.08f,0xffbd896d);
+        draw_box(-0.09f,1.94f,-0.214f,0.035f,0.035f,0.025f,0xff202020);
+        draw_box(0.09f,1.94f,-0.214f,0.035f,0.035f,0.025f,0xff202020);
+
+        /* Animated arms pivot at the shoulders */
+        sceGumPushMatrix();
+        sceGumTranslate(&(ScePspFVector3){-0.46f,1.40f,0});
+        sceGumRotateX(swing);
+        draw_box(0,-0.31f,0,0.14f,0.37f,0.15f,0xff263f72);
+        draw_box(0,-0.59f,0,0.12f,0.13f,0.13f,0xffc99470);
+        sceGumPopMatrix();
+
+        sceGumPushMatrix();
+        sceGumTranslate(&(ScePspFVector3){0.46f,1.40f,0});
+        sceGumRotateX(-swing);
+        draw_box(0,-0.31f,0,0.14f,0.37f,0.15f,0xff263f72);
+        draw_box(0,-0.59f,0,0.12f,0.13f,0.13f,0xffc99470);
+        sceGumPopMatrix();
+
+        /* Animated trousers and shoes */
+        sceGumPushMatrix();
+        sceGumTranslate(&(ScePspFVector3){-0.19f,0.70f,0});
+        sceGumRotateX(-swing);
+        draw_box(0,-0.32f,0,0.17f,0.38f,0.18f,0xff252a32);
+        draw_box(0,-0.57f,-0.055f,0.18f,0.10f,0.29f,0xff17191d);
+        sceGumPopMatrix();
+
+        sceGumPushMatrix();
+        sceGumTranslate(&(ScePspFVector3){0.19f,0.70f,0});
+        sceGumRotateX(swing);
+        draw_box(0,-0.32f,0,0.17f,0.38f,0.18f,0xff252a32);
+        draw_box(0,-0.57f,-0.055f,0.18f,0.10f,0.29f,0xff17191d);
+        sceGumPopMatrix();
+    }
+    sceGumPopMatrix();
+}
+
+static void draw_car(void) {
+    sceGumPushMatrix();
+    {
+        ScePspFVector3 p = {car_x,0.0f,car_z};
+        sceGumTranslate(&p);
+        sceGumRotateY(car_yaw);
+
+        /* Low sports-sedan body and sculpted hood / trunk */
+        draw_box(0,0.72f,0,1.02f,0.34f,1.72f,0xff8d2028);
+        draw_box(0,1.02f,-1.02f,0.91f,0.16f,0.62f,0xffa52b32);
+        draw_box(0,0.98f,1.30f,0.92f,0.15f,0.40f,0xff741b24);
+        draw_box(0,1.17f,0.12f,0.78f,0.43f,0.82f,0xff6e1822);
+        draw_box(0,1.61f,0.12f,0.70f,0.08f,0.73f,0xffa52b32);
+
+        /* Windscreens and side windows */
+        draw_box(0,1.34f,-0.39f,0.69f,0.27f,0.035f,0xff78aabd);
+        draw_box(0,1.34f,0.65f,0.69f,0.27f,0.035f,0xff78aabd);
+        draw_box(-0.795f,1.36f,0.12f,0.035f,0.24f,0.37f,0xff78aabd);
+        draw_box(0.795f,1.36f,0.12f,0.035f,0.24f,0.37f,0xff78aabd);
+
+        /* Front grille, headlights, rear lights and bumpers */
+        draw_box(0,0.66f,-1.755f,0.42f,0.12f,0.035f,0xff20262b);
+        draw_box(-0.68f,0.82f,-1.76f,0.20f,0.10f,0.045f,0xffffe5a0);
+        draw_box(0.68f,0.82f,-1.76f,0.20f,0.10f,0.045f,0xffffe5a0);
+        draw_box(-0.70f,0.80f,1.73f,0.17f,0.11f,0.045f,0xffd52a20);
+        draw_box(0.70f,0.80f,1.73f,0.17f,0.11f,0.045f,0xffd52a20);
+        draw_box(0,0.43f,-1.77f,0.98f,0.10f,0.10f,0xff34383d);
+        draw_box(0,0.43f,1.77f,0.98f,0.10f,0.10f,0xff34383d);
+
+        /* Four round tyres with metallic hubs */
+        draw_wheel(-1.02f,0.43f,-1.05f);
+        draw_wheel( 1.02f,0.43f,-1.05f);
+        draw_wheel(-1.02f,0.43f, 1.05f);
+        draw_wheel( 1.02f,0.43f, 1.05f);
+    }
+    sceGumPopMatrix();
 }
 
 static void setup_gu(void) {
@@ -119,6 +243,7 @@ int main(void) {
         { 15, 31,4.0f,5.0f,4.0f,0xff53616d}
     };
     int i;
+    unsigned int old_buttons = 0;
     SceCtrlData pad;
     pspDebugScreenInit();
     setup_gu();
@@ -126,19 +251,65 @@ int main(void) {
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
 
     for (;;) {
+        float distance;
+        int moving = 0;
         sceCtrlReadBufferPositive(&pad,1);
-        {
+        distance = sqrtf((player_x-car_x)*(player_x-car_x) +
+                         (player_z-car_z)*(player_z-car_z));
+
+        /* Triangle is edge-triggered so holding it cannot rapidly enter/exit. */
+        if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(old_buttons & PSP_CTRL_TRIANGLE)) {
+            if (!driving && distance < 3.0f) {
+                driving = 1;
+                car_speed = 0.0f;
+            } else if (driving) {
+                driving = 0;
+                player_x = car_x + cosf(car_yaw) * 1.8f;
+                player_z = car_z + sinf(car_yaw) * 1.8f;
+                player_yaw = car_yaw;
+                car_speed = 0.0f;
+            }
+        }
+        old_buttons = pad.Buttons;
+
+        if (driving) {
+            if (pad.Buttons & PSP_CTRL_UP) {
+                car_speed += 0.012f;
+                if (car_speed > 0.34f) car_speed = 0.34f;
+            } else if (pad.Buttons & PSP_CTRL_DOWN) {
+                car_speed -= 0.012f;
+                if (car_speed < -0.15f) car_speed = -0.15f;
+            } else {
+                car_speed *= 0.965f;
+                if (fabsf(car_speed) < 0.003f) car_speed = 0.0f;
+            }
+            if (pad.Buttons & PSP_CTRL_LEFT) car_yaw -= 0.032f * (car_speed < 0.0f ? -1.0f : 1.0f);
+            if (pad.Buttons & PSP_CTRL_RIGHT) car_yaw += 0.032f * (car_speed < 0.0f ? -1.0f : 1.0f);
+            car_x += sinf(car_yaw) * car_speed;
+            car_z -= cosf(car_yaw) * car_speed;
+            if (car_x < -31.0f) car_x = -31.0f;
+            if (car_x > 31.0f) car_x = 31.0f;
+            if (car_z < -31.0f) car_z = -31.0f;
+            if (car_z > 31.0f) car_z = 31.0f;
+        } else {
             const float move = 0.13f, turn = 0.045f;
             if (pad.Buttons & PSP_CTRL_LEFT) player_yaw -= turn;
             if (pad.Buttons & PSP_CTRL_RIGHT) player_yaw += turn;
             if (pad.Buttons & PSP_CTRL_UP) {
                 player_x += sinf(player_yaw)*move;
                 player_z -= cosf(player_yaw)*move;
+                moving = 1;
             }
             if (pad.Buttons & PSP_CTRL_DOWN) {
                 player_x -= sinf(player_yaw)*move;
                 player_z += cosf(player_yaw)*move;
+                moving = 1;
             }
+            if (moving) walk_phase += 0.18f;
+            if (player_x < -31.0f) player_x = -31.0f;
+            if (player_x > 31.0f) player_x = 31.0f;
+            if (player_z < -31.0f) player_z = -31.0f;
+            if (player_z > 31.0f) player_z = 31.0f;
         }
 
         sceGuStart(GU_DIRECT,display_list);
@@ -152,15 +323,19 @@ int main(void) {
         sceGumMatrixMode(GU_VIEW);
         sceGumLoadIdentity();
         {
-            ScePspFVector3 eye = {player_x-sinf(player_yaw)*9.0f,6.0f,player_z+cosf(player_yaw)*9.0f};
-            ScePspFVector3 target = {player_x,1.0f,player_z};
+            float cx = driving ? car_x : player_x;
+            float cz = driving ? car_z : player_z;
+            float yaw = driving ? car_yaw : player_yaw;
+            float cam_distance = driving ? 10.5f : 9.0f;
+            ScePspFVector3 eye = {cx-sinf(yaw)*cam_distance,6.0f,cz+cosf(yaw)*cam_distance};
+            ScePspFVector3 target = {cx,1.0f,cz};
             ScePspFVector3 up = {0.0f,1.0f,0.0f};
             sceGumLookAt(&eye,&target,&up);
         }
         sceGumMatrixMode(GU_MODEL);
         sceGumLoadIdentity();
 
-        /* City ground, two crossing roads, pavements and lane markings. */
+        /* Small city district: ground, crossing roads, pavements and markings. */
         draw_box(0,-0.35f,0,65.0f,0.25f,65.0f,0xff52734b);
         draw_box(0,-0.08f,0,65.0f,0.08f,5.0f,0xff30343a);
         draw_box(0,-0.07f,0,5.0f,0.08f,65.0f,0xff30343a);
@@ -183,11 +358,8 @@ int main(void) {
         draw_lamp(-7,-7); draw_lamp(7,-7);
         draw_lamp(-7,7); draw_lamp(7,7);
 
-        /* Simple visible player placeholder: jacket, trousers and head. */
-        draw_box(player_x,0.95f,player_z,0.38f,0.58f,0.25f,0xff263f72);
-        draw_box(player_x,1.75f,player_z,0.27f,0.27f,0.27f,0xffc99470);
-        draw_box(player_x,0.28f,player_z-0.12f,0.14f,0.30f,0.15f,0xff25252b);
-        draw_box(player_x,0.28f,player_z+0.12f,0.14f,0.30f,0.15f,0xff25252b);
+        draw_car();
+        if (!driving) draw_player();
 
         sceGuFinish();
         sceGuSync(0,0);
@@ -196,10 +368,20 @@ int main(void) {
 
         pspDebugScreenSetXY(1,1);
         pspDebugScreenSetTextColor(0xffffffff);
-        pspDebugScreenPrintf("NEXTCRIME PSP - CITY BLOCKOUT\n");
-        pspDebugScreenPrintf("D-PAD: MOVE / TURN\n");
-        pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
-        pspDebugScreenPrintf("Build 0.2 - first city district");
+        pspDebugScreenPrintf("NEXTCRIME PSP - CHARACTER + CAR TEST\n");
+        if (driving) {
+            pspDebugScreenPrintf("DRIVING  | D-PAD: STEER / DRIVE\n");
+            pspDebugScreenPrintf("TRIANGLE: EXIT VEHICLE\n");
+            pspDebugScreenPrintf("Speed: %.2f\n",car_speed);
+        } else {
+            pspDebugScreenPrintf("D-PAD: WALK / TURN\n");
+            if (distance < 3.0f)
+                pspDebugScreenPrintf("TRIANGLE: ENTER CAR\n");
+            else
+                pspDebugScreenPrintf("Approach the red car to enter\n");
+            pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
+        }
+        pspDebugScreenPrintf("Build 0.3 - character and vehicle");
     }
     sceGuTerm();
     sceKernelExitGame();
