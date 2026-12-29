@@ -65,6 +65,40 @@ static void draw_box(float x, float y, float z, float sx, float sy, float sz, un
 }
 
 
+/* Faceted, tapered vehicle meshes: purpose-built geometry instead of a stack of cubes. */
+static void draw_car_hull(void) {
+    static const Vertex v[] = {
+        {0xff741b24,-0.92f,0.45f,-1.72f},{0xff741b24,0.92f,0.45f,-1.72f},{0xff741b24,0.92f,0.45f,1.72f},
+        {0xff741b24,-0.92f,0.45f,-1.72f},{0xff741b24,0.92f,0.45f,1.72f},{0xff741b24,-0.92f,0.45f,1.72f},
+        {0xffa52b32,-0.91f,0.91f,-1.34f},{0xffa52b32,0.91f,0.91f,-1.34f},{0xffa52b32,0.91f,0.91f,1.42f},
+        {0xffa52b32,-0.91f,0.91f,-1.34f},{0xffa52b32,0.91f,0.91f,1.42f},{0xffa52b32,-0.91f,0.91f,1.42f},
+        {0xff8d2028,-0.92f,0.45f,-1.72f},{0xffa52b32,-0.91f,0.91f,-1.34f},{0xffa52b32,-0.91f,0.91f,1.42f},
+        {0xff8d2028,-0.92f,0.45f,-1.72f},{0xffa52b32,-0.91f,0.91f,1.42f},{0xff741b24,-0.92f,0.45f,1.72f},
+        {0xff8d2028,0.92f,0.45f,-1.72f},{0xffa52b32,0.91f,0.91f,1.42f},{0xffa52b32,0.91f,0.91f,-1.34f},
+        {0xff8d2028,0.92f,0.45f,-1.72f},{0xff741b24,0.92f,0.45f,1.72f},{0xffa52b32,0.91f,0.91f,1.42f},
+        {0xffa52b32,-0.91f,0.91f,-1.34f},{0xffa52b32,0.91f,0.91f,-1.34f},{0xffb33b3d,0.0f,1.02f,-1.48f},
+        {0xffa52b32,-0.91f,0.91f,1.42f},{0xffb33b3d,0.0f,1.02f,1.52f},{0xffa52b32,0.91f,0.91f,1.42f}
+    };
+    sceGumDrawArray(GU_TRIANGLES,GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_3D,
+                    sizeof(v)/sizeof(v[0]),NULL,v);
+}
+static void draw_car_cabin_mesh(void) {
+    static const Vertex v[] = {
+        {0xff6e1822,-0.78f,0.98f,-0.82f},{0xff6e1822,0.78f,0.98f,-0.82f},{0xffa52b32,0.62f,1.58f,-0.38f},
+        {0xff6e1822,-0.78f,0.98f,-0.82f},{0xffa52b32,0.62f,1.58f,-0.38f},{0xffa52b32,-0.62f,1.58f,-0.38f},
+        {0xff6e1822,0.78f,0.98f,0.88f},{0xff6e1822,-0.78f,0.98f,0.88f},{0xffa52b32,-0.62f,1.58f,0.58f},
+        {0xff6e1822,0.78f,0.98f,0.88f},{0xffa52b32,-0.62f,1.58f,0.58f},{0xffa52b32,0.62f,1.58f,0.58f},
+        {0xff741b24,-0.78f,0.98f,-0.82f},{0xffa52b32,-0.62f,1.58f,-0.38f},{0xffa52b32,-0.62f,1.58f,0.58f},
+        {0xff741b24,-0.78f,0.98f,-0.82f},{0xffa52b32,-0.62f,1.58f,0.58f},{0xff6e1822,-0.78f,0.98f,0.88f},
+        {0xff741b24,0.78f,0.98f,-0.82f},{0xff6e1822,0.78f,0.98f,0.88f},{0xffa52b32,0.62f,1.58f,0.58f},
+        {0xff741b24,0.78f,0.98f,-0.82f},{0xffa52b32,0.62f,1.58f,0.58f},{0xffa52b32,0.62f,1.58f,-0.38f},
+        {0xffa52b32,-0.62f,1.58f,-0.38f},{0xffa52b32,0.62f,1.58f,-0.38f},{0xffa52b32,0.62f,1.58f,0.58f},
+        {0xffa52b32,-0.62f,1.58f,-0.38f},{0xffa52b32,0.62f,1.58f,0.58f},{0xffa52b32,-0.62f,1.58f,0.58f}
+    };
+    sceGumDrawArray(GU_TRIANGLES,GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_3D,
+                    sizeof(v)/sizeof(v[0]),NULL,v);
+}
+
 static unsigned int shade_color(unsigned int color, float factor) {
     unsigned int a = color & 0xff000000u;
     unsigned int r = (unsigned int)((color & 0xffu) * factor);
@@ -338,16 +372,12 @@ static void draw_car(void) {
         sceGumRotateY(car_yaw);
 
         /* Low sports-sedan body and sculpted hood / trunk */
-        draw_box(0,0.72f,0,1.02f,0.34f,1.72f,0xff8d2028);
-        draw_box(0,0.48f,-0.05f,0.96f,0.12f,1.52f,0xff741b24);
-        draw_box(0,0.91f,-1.43f,0.94f,0.12f,0.28f,0xffa52b32);
-        draw_box(0,0.91f,1.48f,0.94f,0.12f,0.24f,0xff741b24);
+        draw_car_hull();
         draw_box(-0.91f,0.66f,0,0.12f,0.20f,1.30f,0xff6d1821);
         draw_box(0.91f,0.66f,0,0.12f,0.20f,1.30f,0xff6d1821);
         draw_box(0,1.02f,-1.02f,0.91f,0.16f,0.62f,0xffa52b32);
         draw_box(0,0.98f,1.30f,0.92f,0.15f,0.40f,0xff741b24);
-        draw_box(0,1.17f,0.12f,0.78f,0.43f,0.82f,0xff6e1822);
-        draw_box(0,1.61f,0.12f,0.70f,0.08f,0.73f,0xffa52b32);
+        draw_car_cabin_mesh();
         /* Sport trim: wheel arches, rocker panels, mirrors and bonnet creases. */
         draw_box(-0.99f,0.48f,0,0.075f,0.12f,1.34f,0xff252a30);
         draw_box(0.99f,0.48f,0,0.075f,0.12f,1.34f,0xff252a30);
@@ -634,7 +664,7 @@ int main(void) {
                 pspDebugScreenPrintf("Approach the red car to enter\n");
             pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
         }
-        pspDebugScreenPrintf("Build 0.9 - denser downtown district");
+        pspDebugScreenPrintf("Build 1.0 - low-poly vehicle mesh");
     }
     sceGuTerm();
     sceKernelExitGame();
