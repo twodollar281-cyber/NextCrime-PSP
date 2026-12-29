@@ -429,7 +429,22 @@ int main(void) {
         {-12, 28,3.6f,5.2f,3.7f,0xff6a596e},
         { 12, 28,3.8f,7.5f,3.6f,0xff536477},
         {-28, 28,3.5f,4.8f,3.8f,0xff78634f},
-        { 28, 28,3.7f,6.0f,3.6f,0xff5b6d5c}
+        { 28, 28,3.7f,6.0f,3.6f,0xff5b6d5c},
+        /* Secondary buildings fill the blocks and give the district a real skyline. */
+        {-12,-12,2.2f,3.6f,2.8f,0xff806b58},
+        { 12,-12,2.0f,4.1f,2.7f,0xff596d78},
+        {-28,-12,2.1f,3.5f,2.9f,0xff79645a},
+        { 28,-12,2.3f,3.8f,2.8f,0xff596b60},
+        {-12, 12,2.1f,3.7f,2.8f,0xff5a6878},
+        { 12, 12,2.2f,3.6f,2.9f,0xff80604f},
+        {-28, 12,2.0f,3.8f,2.8f,0xff586d67},
+        { 28, 12,2.2f,3.5f,2.9f,0xff756579},
+        {-12,-28,2.1f,3.8f,2.8f,0xff586b7b},
+        { 12,-28,2.2f,3.5f,2.9f,0xff80624e},
+        {-28,-28,2.0f,3.7f,2.8f,0xff5d7163},
+        { 28,-28,2.1f,3.8f,2.9f,0xff79645a},
+        {-12, 28,2.2f,3.5f,2.8f,0xff586a7b},
+        { 12, 28,2.0f,3.8f,2.9f,0xff7b6252}
     };
     int i;
     unsigned int old_buttons = 0;
@@ -581,12 +596,12 @@ int main(void) {
         for (i = 0; i < (int)(sizeof(buildings)/sizeof(buildings[0])); ++i)
             draw_building(&buildings[i]);
 
-        draw_tree(-8,-10); draw_tree(8,-10);
-        draw_tree(-8,10); draw_tree(8,10);
+        draw_tree(-8,-10); draw_tree(8,-10);\n        draw_tree(-18,-10); draw_tree(18,-10);
+        draw_tree(-8,10); draw_tree(8,10);\n        draw_tree(-18,10); draw_tree(18,10);
         draw_tree(-24,-10); draw_tree(24,-10);
         draw_tree(-24,10); draw_tree(24,10);
-        draw_lamp(-7,-7); draw_lamp(7,-7);
-        draw_lamp(-7,7); draw_lamp(7,7);
+        draw_lamp(-7,-7); draw_lamp(7,-7);\n        draw_lamp(-27,-7); draw_lamp(27,7);
+        draw_lamp(-7,7); draw_lamp(7,7);\n        draw_lamp(-27,7); draw_lamp(27,-7);
         draw_bench(-9.2f,-7.0f); draw_bench(9.2f,7.0f);
         draw_traffic_light(-4.75f,-4.75f,0);
         draw_traffic_light(4.75f,4.75f,1);
@@ -619,7 +634,7 @@ int main(void) {
                 pspDebugScreenPrintf("Approach the red car to enter\n");
             pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
         }
-        pspDebugScreenPrintf("Build 0.8 - character, vehicle & camera pass");
+        pspDebugScreenPrintf("Build 0.9 - denser downtown district");
     }
     sceGuTerm();
     sceKernelExitGame();
