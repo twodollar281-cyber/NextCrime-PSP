@@ -20,7 +20,7 @@ jobs:
       - name: Build with PSPSDK
         run: |
           docker pull pspdev/pspdev:latest
-          docker run --rm -v "${{ github.workspace }}:/src" -w /src pspdev/pspdev:latest sh -lc "export PSPSDK=/usr/local/pspdev/psp/sdk && make"
+          docker run --rm -v "${{ github.workspace }}:/src" -w /src pspdev/pspdev:latest sh -c 'export PSPDEV=/usr/local/pspdev; export PATH="$PSPDEV/bin:$PATH"; export PSPSDK="$PSPDEV/psp/sdk"; command -v psp-gcc; make'
       - name: Verify PSP executable
         run: |
           test -s EBOOT.PBP
