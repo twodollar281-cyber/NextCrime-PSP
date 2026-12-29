@@ -262,7 +262,13 @@ static void draw_player(void) {
         draw_ellipsoid(0,1.43f,0,0.15f,0.19f,0.14f,0xffbb8567);
         draw_ellipsoid(0,1.08f,0,0.35f,0.47f,0.22f,0xff263f72);
         draw_ellipsoid(0,0.79f,0,0.31f,0.19f,0.20f,0xff243961);
-        draw_box(0,1.13f,-0.218f,0.045f,0.32f,0.025f,0xffd5d9dc);
+        /* Jacket tailoring, raised collar, zipper and pocket stitching. */
+        draw_box(0,1.42f,-0.035f,0.29f,0.10f,0.205f,0xff1c3156);
+        draw_box(-0.105f,1.20f,-0.225f,0.095f,0.18f,0.018f,0xff304f82);
+        draw_box(0.105f,1.20f,-0.225f,0.095f,0.18f,0.018f,0xff304f82);
+        draw_box(0,1.12f,-0.238f,0.018f,0.31f,0.014f,0xffc4cbd0);
+        draw_box(-0.20f,0.98f,-0.222f,0.12f,0.025f,0.018f,0xff8b9bb0);
+        draw_box(0.20f,0.98f,-0.222f,0.12f,0.025f,0.018f,0xff8b9bb0);
         draw_box(0,0.78f,-0.19f,0.29f,0.045f,0.035f,0xff35343a);
         draw_box(-0.22f,1.18f,-0.15f,0.035f,0.16f,0.025f,0xff71839b);
         draw_box(0.22f,1.18f,-0.15f,0.035f,0.16f,0.025f,0xff71839b);
@@ -285,10 +291,10 @@ static void draw_player(void) {
         sceGumPushMatrix();
         sceGumTranslate(&(ScePspFVector3){-0.34f,1.38f,0});
         sceGumRotateX(swing);
-        draw_ellipsoid(0,-0.20f,0,0.135f,0.25f,0.14f,0xff263f72);
-        draw_ellipsoid(0,-0.43f,0,0.115f,0.12f,0.12f,0xffbd896d);
-        draw_ellipsoid(0,-0.60f,-0.015f,0.105f,0.22f,0.105f,0xff263f72);
-        draw_ellipsoid(0,-0.79f,-0.045f,0.085f,0.105f,0.085f,0xffc99470);
+        draw_ellipsoid(0,-0.20f,0,0.145f,0.23f,0.15f,0xff263f72);
+        draw_ellipsoid(0,-0.42f,-0.015f,0.105f,0.15f,0.11f,0xff263f72);
+        draw_ellipsoid(0,-0.55f,-0.015f,0.105f,0.10f,0.105f,0xffbd896d);
+        draw_ellipsoid(0,-0.70f,-0.025f,0.095f,0.13f,0.095f,0xffbd896d);
         sceGumPopMatrix();
 
         sceGumPushMatrix();
@@ -303,11 +309,12 @@ static void draw_player(void) {
         sceGumPushMatrix();
         sceGumTranslate(&(ScePspFVector3){-0.17f,0.70f,0});
         sceGumRotateX(-swing);
-        draw_ellipsoid(0,-0.19f,0,0.155f,0.25f,0.16f,0xff252a32);
-        draw_ellipsoid(0,-0.40f,0,0.13f,0.13f,0.13f,0xff30343b);
-        draw_ellipsoid(0,-0.52f,0,0.125f,0.20f,0.13f,0xff252a32);
+        draw_ellipsoid(0,-0.19f,0,0.145f,0.24f,0.15f,0xff252a32);
+        draw_ellipsoid(0,-0.40f,0,0.12f,0.12f,0.12f,0xff30343b);
+        draw_ellipsoid(0,-0.53f,0,0.115f,0.19f,0.12f,0xff252a32);
+        draw_box(0,-0.38f,-0.115f,0.075f,0.018f,0.012f,0xff555b62);
         draw_ellipsoid(0,-0.64f,-0.06f+step,0.15f,0.07f,0.25f,0xff17191d);
-        draw_box(0,-0.64f,-0.12f+step,0.13f,0.025f,0.11f,0xff555b62);
+        draw_box(0,-0.64f,-0.12f+step,0.13f,0.025f,0.11f,0xff777d83);
         sceGumPopMatrix();
 
         sceGumPushMatrix();
@@ -341,12 +348,28 @@ static void draw_car(void) {
         draw_box(0,0.98f,1.30f,0.92f,0.15f,0.40f,0xff741b24);
         draw_box(0,1.17f,0.12f,0.78f,0.43f,0.82f,0xff6e1822);
         draw_box(0,1.61f,0.12f,0.70f,0.08f,0.73f,0xffa52b32);
+        /* Sport trim: wheel arches, rocker panels, mirrors and bonnet creases. */
+        draw_box(-0.99f,0.48f,0,0.075f,0.12f,1.34f,0xff252a30);
+        draw_box(0.99f,0.48f,0,0.075f,0.12f,1.34f,0xff252a30);
+        draw_box(-0.48f,1.035f,-1.10f,0.018f,0.012f,0.42f,0xffc85b58);
+        draw_box(0.48f,1.035f,-1.10f,0.018f,0.012f,0.42f,0xffc85b58);
+        draw_box(-0.88f,1.43f,-0.18f,0.16f,0.10f,0.12f,0xff8d2028);
+        draw_box(0.88f,1.43f,-0.18f,0.16f,0.10f,0.12f,0xff8d2028);
+        draw_box(-0.91f,1.48f,-0.18f,0.13f,0.055f,0.10f,0xff20262b);
+        draw_box(0.91f,1.48f,-0.18f,0.13f,0.055f,0.10f,0xff20262b);
 
         /* Windscreens and side windows */
         draw_box(0,1.34f,-0.39f,0.69f,0.27f,0.035f,0xff78aabd);
         draw_box(0,1.34f,0.65f,0.69f,0.27f,0.035f,0xff78aabd);
         draw_box(-0.795f,1.36f,0.12f,0.035f,0.24f,0.37f,0xff78aabd);
         draw_box(0.795f,1.36f,0.12f,0.035f,0.24f,0.37f,0xff78aabd);
+        /* Dark window pillars and subtle door handles / panel gaps. */
+        draw_box(-0.78f,1.34f,0.12f,0.045f,0.29f,0.045f,0xff252b32);
+        draw_box(0.78f,1.34f,0.12f,0.045f,0.29f,0.045f,0xff252b32);
+        draw_box(-0.925f,0.91f,0.22f,0.035f,0.025f,0.20f,0xffd2a0a0);
+        draw_box(0.925f,0.91f,0.22f,0.035f,0.025f,0.20f,0xffd2a0a0);
+        draw_box(-0.94f,0.72f,-0.05f,0.025f,0.012f,0.55f,0xffc24a4b);
+        draw_box(0.94f,0.72f,-0.05f,0.025f,0.012f,0.55f,0xffc24a4b);
 
         /* Front grille, headlights, rear lights and bumpers */
         draw_box(0,0.66f,-1.755f,0.42f,0.12f,0.035f,0xff20262b);
@@ -514,8 +537,8 @@ int main(void) {
             float cx = driving ? car_x : player_x;
             float cz = driving ? car_z : player_z;
             float yaw = driving ? car_yaw : player_yaw;
-            float cam_distance = driving ? (10.5f + fabsf(car_speed)*3.0f) : 9.0f;
-            float cam_height = driving ? (5.3f + fabsf(car_speed)*1.2f) : 6.0f;
+            float cam_distance = driving ? (9.2f + fabsf(car_speed)*2.4f) : 7.6f;
+            float cam_height = driving ? (4.4f + fabsf(car_speed)*0.9f) : 4.8f;
             ScePspFVector3 eye = {cx-sinf(yaw)*cam_distance,cam_height,cz+cosf(yaw)*cam_distance};
             ScePspFVector3 target = {cx+ sinf(yaw)*fabsf(car_speed)*2.0f,1.0f,cz-cosf(yaw)*fabsf(car_speed)*2.0f};
             ScePspFVector3 up = {0.0f,1.0f,0.0f};
@@ -596,7 +619,7 @@ int main(void) {
                 pspDebugScreenPrintf("Approach the red car to enter\n");
             pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
         }
-        pspDebugScreenPrintf("Build 0.7 - connected downtown streets");
+        pspDebugScreenPrintf("Build 0.8 - character, vehicle & camera pass");
     }
     sceGuTerm();
     sceKernelExitGame();
