@@ -23,6 +23,9 @@ typedef struct { float x, z, w, h, d; unsigned int color; } Building;
 static float player_x = 0.0f, player_z = 0.0f, player_yaw = 0.0f;
 static float car_x = 0.0f, car_z = -5.2f, car_yaw = 0.0f;
 static float car_speed = 0.0f;
+static float car_steer = 0.0f;
+static float wheel_roll = 0.0f;
+static float car_pitch = 0.0f;
 static float walk_phase = 0.0f;
 static int driving = 0;
 
@@ -61,7 +64,7 @@ static void draw_box(float x, float y, float z, float sx, float sy, float sz, un
     }
 }
 
-static void draw_wheel(float x, float y, float z) {
+static void draw_wheel(float x, float y, float z, float steer, float roll) {
     Vertex v[216];
     int i, n = 0;
     const int segments = 12;
@@ -71,24 +74,27 @@ static void draw_wheel(float x, float y, float z) {
         float b = (2.0f * PI * (float)(i + 1)) / (float)segments;
         float ay = cosf(a) * radius, az = sinf(a) * radius;
         float by = cosf(b) * radius, bz = sinf(b) * radius;
-        float xl = x - half, xr = x + half;
-        /* Tyre side wall */
-        v[n++] = (Vertex){0xff171a1e,xl,y+ay,z+az};
-        v[n++] = (Vertex){0xff171a1e,xr,y+ay,z+az};
-        v[n++] = (Vertex){0xff171a1e,xr,y+by,z+bz};
-        v[n++] = (Vertex){0xff171a1e,xl,y+ay,z+az};
-        v[n++] = (Vertex){0xff171a1e,xr,y+by,z+bz};
-        v[n++] = (Vertex){0xff171a1e,xl,y+by,z+bz};
-        /* Metallic hub caps on both sides */
-        v[n++] = (Vertex){0xffaeb7bd,xr,y,z};
-        v[n++] = (Vertex){0xffaeb7bd,xr,y+ay*0.70f,z+az*0.70f};
-        v[n++] = (Vertex){0xffaeb7bd,xr,y+by*0.70f,z+bz*0.70f};
-        v[n++] = (Vertex){0xffaeb7bd,xl,y,z};
-        v[n++] = (Vertex){0xffaeb7bd,xl,y+by*0.70f,z+bz*0.70f};
-        v[n++] = (Vertex){0xffaeb7bd,xl,y+ay*0.70f,z+az*0.70f};
+        float xl = -half, xr = half;
+        v[n++] = (Vertex){0xff171a1e,xl,ay,az};
+        v[n++] = (Vertex){0xff171a1e,xr,ay,az};
+        v[n++] = (Vertex){0xff171a1e,xr,by,bz};
+        v[n++] = (Vertex){0xff171a1e,xl,ay,az};
+        v[n++] = (Vertex){0xff171a1e,xr,by,bz};
+        v[n++] = (Vertex){0xff171a1e,xl,by,bz};
+        v[n++] = (Vertex){0xffaeb7bd,xr,0,0};
+        v[n++] = (Vertex){0xffaeb7bd,xr,ay*0.70f,az*0.70f};
+        v[n++] = (Vertex){0xffaeb7bd,xr,by*0.70f,bz*0.70f};
+        v[n++] = (Vertex){0xffaeb7bd,xl,0,0};
+        v[n++] = (Vertex){0xffaeb7bd,xl,by*0.70f,bz*0.70f};
+        v[n++] = (Vertex){0xffaeb7bd,xl,ay*0.70f,az*0.70f};
     }
+    sceGumPushMatrix();
+    sceGumTranslate(&(ScePspFVector3){x,y,z});
+    sceGumRotateY(steer);
+    sceGumRotateX(roll);
     sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
                     n, NULL, v);
+    sceGumPopMatrix();
 }
 
 static void draw_building(const Building *b) {
@@ -178,6 +184,11 @@ static void draw_car(void) {
 
         /* Low sports-sedan body and sculpted hood / trunk */
         draw_box(0,0.72f,0,1.02f,0.34f,1.72f,0xff8d2028);
+        draw_box(0,0.48f,-0.05f,0.96f,0.12f,1.52f,0xff741b24);
+        draw_box(0,0.91f,-1.43f,0.94f,0.12f,0.28f,0xffa52b32);
+        draw_box(0,0.91f,1.48f,0.94f,0.12f,0.24f,0xff741b24);
+        draw_box(-0.91f,0.66f,0,0.12f,0.20f,1.30f,0xff6d1821);
+        draw_box(0.91f,0.66f,0,0.12f,0.20f,1.30f,0xff6d1821);
         draw_box(0,1.02f,-1.02f,0.91f,0.16f,0.62f,0xffa52b32);
         draw_box(0,0.98f,1.30f,0.92f,0.15f,0.40f,0xff741b24);
         draw_box(0,1.17f,0.12f,0.78f,0.43f,0.82f,0xff6e1822);
@@ -199,10 +210,10 @@ static void draw_car(void) {
         draw_box(0,0.43f,1.77f,0.98f,0.10f,0.10f,0xff34383d);
 
         /* Four round tyres with metallic hubs */
-        draw_wheel(-1.02f,0.43f,-1.05f);
-        draw_wheel( 1.02f,0.43f,-1.05f);
-        draw_wheel(-1.02f,0.43f, 1.05f);
-        draw_wheel( 1.02f,0.43f, 1.05f);
+        draw_wheel(-1.02f,0.43f,-1.05f,car_steer,wheel_roll);
+        draw_wheel( 1.02f,0.43f,-1.05f,car_steer,wheel_roll);
+        draw_wheel(-1.02f,0.43f, 1.05f,0.0f,wheel_roll);
+        draw_wheel( 1.02f,0.43f, 1.05f,0.0f,wheel_roll);
     }
     sceGumPopMatrix();
 }
@@ -273,24 +284,46 @@ int main(void) {
         old_buttons = pad.Buttons;
 
         if (driving) {
+            float old_x = car_x, old_z = car_z;
+            float steer_target = 0.0f;
+            if (pad.Buttons & PSP_CTRL_LEFT) steer_target = -0.48f;
+            if (pad.Buttons & PSP_CTRL_RIGHT) steer_target = 0.48f;
+            car_steer += (steer_target - car_steer) * 0.22f;
+
             if (pad.Buttons & PSP_CTRL_UP) {
-                car_speed += 0.012f;
-                if (car_speed > 0.34f) car_speed = 0.34f;
+                car_speed += (car_speed < 0.0f ? 0.020f : 0.009f);
+                if (car_speed > 0.42f) car_speed = 0.42f;
             } else if (pad.Buttons & PSP_CTRL_DOWN) {
-                car_speed -= 0.012f;
-                if (car_speed < -0.15f) car_speed = -0.15f;
+                if (car_speed > 0.025f) car_speed -= 0.026f;
+                else {
+                    car_speed -= 0.006f;
+                    if (car_speed < -0.19f) car_speed = -0.19f;
+                }
             } else {
-                car_speed *= 0.965f;
-                if (fabsf(car_speed) < 0.003f) car_speed = 0.0f;
+                car_speed *= 0.985f;
+                if (fabsf(car_speed) < 0.002f) car_speed = 0.0f;
             }
-            if (pad.Buttons & PSP_CTRL_LEFT) car_yaw -= 0.032f * (car_speed < 0.0f ? -1.0f : 1.0f);
-            if (pad.Buttons & PSP_CTRL_RIGHT) car_yaw += 0.032f * (car_speed < 0.0f ? -1.0f : 1.0f);
+
+            /* Steering response grows with speed; the car has inertia. */
+            car_yaw += car_steer * car_speed * 0.19f;
             car_x += sinf(car_yaw) * car_speed;
             car_z -= cosf(car_yaw) * car_speed;
-            if (car_x < -31.0f) car_x = -31.0f;
-            if (car_x > 31.0f) car_x = 31.0f;
-            if (car_z < -31.0f) car_z = -31.0f;
-            if (car_z > 31.0f) car_z = 31.0f;
+            wheel_roll += car_speed * 0.75f;
+
+            /* Keep the vehicle inside the test district. */
+            if (car_x < -31.0f || car_x > 31.0f || car_z < -31.0f || car_z > 31.0f) {
+                car_x = old_x; car_z = old_z; car_speed *= -0.18f;
+            }
+            /* Basic solid-building collision boxes. */
+            for (i = 0; i < (int)(sizeof(buildings)/sizeof(buildings[0])); ++i) {
+                const Building *b = &buildings[i];
+                if (fabsf(car_x-b->x) < b->w+1.15f && fabsf(car_z-b->z) < b->d+1.85f) {
+                    car_x = old_x; car_z = old_z; car_speed *= -0.22f;
+                    break;
+                }
+            }
+            if (fabsf(car_speed) < 0.025f) car_pitch = 0.0f;
+            else car_pitch = (pad.Buttons & PSP_CTRL_UP) ? -0.025f : 0.018f;
         } else {
             const float move = 0.13f, turn = 0.045f;
             if (pad.Buttons & PSP_CTRL_LEFT) player_yaw -= turn;
@@ -326,9 +359,10 @@ int main(void) {
             float cx = driving ? car_x : player_x;
             float cz = driving ? car_z : player_z;
             float yaw = driving ? car_yaw : player_yaw;
-            float cam_distance = driving ? 10.5f : 9.0f;
-            ScePspFVector3 eye = {cx-sinf(yaw)*cam_distance,6.0f,cz+cosf(yaw)*cam_distance};
-            ScePspFVector3 target = {cx,1.0f,cz};
+            float cam_distance = driving ? (10.5f + fabsf(car_speed)*3.0f) : 9.0f;
+            float cam_height = driving ? (5.3f + fabsf(car_speed)*1.2f) : 6.0f;
+            ScePspFVector3 eye = {cx-sinf(yaw)*cam_distance,cam_height,cz+cosf(yaw)*cam_distance};
+            ScePspFVector3 target = {cx+ sinf(yaw)*fabsf(car_speed)*2.0f,1.0f,cz-cosf(yaw)*fabsf(car_speed)*2.0f};
             ScePspFVector3 up = {0.0f,1.0f,0.0f};
             sceGumLookAt(&eye,&target,&up);
         }
@@ -381,7 +415,7 @@ int main(void) {
                 pspDebugScreenPrintf("Approach the red car to enter\n");
             pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
         }
-        pspDebugScreenPrintf("Build 0.3 - character and vehicle");
+        pspDebugScreenPrintf("Build 0.4 - vehicle handling");
     }
     sceGuTerm();
     sceKernelExitGame();
