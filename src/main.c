@@ -17,6 +17,7 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 static unsigned int __attribute__((aligned(16))) display_list[LIST_SIZE];
 
 typedef struct { unsigned int color; float x, y, z; } Vertex;
+typedef struct { float x, z, w, h, d; unsigned int color; } Building;
 
 static float player_x = 0.0f, player_z = 0.0f, player_yaw = 0.0f;
 
@@ -35,14 +36,51 @@ static const Vertex cube_vertices[] = {
     {0xff303030,-1,-1,-1},{0xff404040,1,-1,1},{0xff404040,-1,-1,1}
 };
 
-static void draw_cube(float x, float y, float z, float scale) {
-    ScePspFVector3 pos = {x,y,z}, scl = {scale,scale,scale};
-    sceGumPushMatrix();
-    sceGumTranslate(&pos);
-    sceGumScale(&scl);
-    sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
-                    sizeof(cube_vertices)/sizeof(cube_vertices[0]), NULL, cube_vertices);
-    sceGumPopMatrix();
+static void draw_box(float x, float y, float z, float sx, float sy, float sz, unsigned int color) {
+    Vertex verts[sizeof(cube_vertices)/sizeof(cube_vertices[0])];
+    unsigned int i;
+    for (i = 0; i < sizeof(cube_vertices)/sizeof(cube_vertices[0]); ++i) {
+        verts[i].color = color;
+        verts[i].x = cube_vertices[i].x;
+        verts[i].y = cube_vertices[i].y;
+        verts[i].z = cube_vertices[i].z;
+    }
+    {
+        ScePspFVector3 pos = {x,y,z}, scl = {sx,sy,sz};
+        sceGumPushMatrix();
+        sceGumTranslate(&pos);
+        sceGumScale(&scl);
+        sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
+                        sizeof(verts)/sizeof(verts[0]), NULL, verts);
+        sceGumPopMatrix();
+    }
+}
+
+static void draw_building(const Building *b) {
+    float y = b->h;
+    draw_box(b->x, y, b->z, b->w, b->h, b->d, b->color);
+    draw_box(b->x, y + b->h + 0.12f, b->z, b->w + 0.12f, 0.12f, b->d + 0.12f, 0xff343b46);
+    /* Simple bright facade windows on the street-facing side. */
+    {
+        int row, col;
+        for (row = 0; row < (int)(b->h / 1.3f) && row < 5; ++row) {
+            for (col = -1; col <= 1; ++col) {
+                draw_box(b->x + col * (b->w * 0.48f), 1.0f + row * 1.25f,
+                         b->z + b->d + 0.025f, 0.22f, 0.28f, 0.035f, 0xff78b6ce);
+            }
+        }
+    }
+}
+
+static void draw_tree(float x, float z) {
+    draw_box(x, 1.0f, z, 0.22f, 1.0f, 0.22f, 0xff49301d);
+    draw_box(x, 2.35f, z, 0.95f, 0.95f, 0.95f, 0xff286b35);
+    draw_box(x, 3.05f, z, 0.62f, 0.62f, 0.62f, 0xff398747);
+}
+
+static void draw_lamp(float x, float z) {
+    draw_box(x, 2.1f, z, 0.09f, 2.1f, 0.09f, 0xff35383b);
+    draw_box(x, 4.25f, z, 0.48f, 0.10f, 0.18f, 0xffffdf91);
 }
 
 static void setup_gu(void) {
@@ -68,28 +106,43 @@ static void setup_gu(void) {
 }
 
 int main(void) {
+    static const Building buildings[] = {
+        {-15,-17,3.8f,5.0f,4.0f,0xff59616d},
+        { 15,-18,4.5f,7.0f,4.2f,0xff765b4d},
+        {-18, 15,3.5f,4.2f,4.0f,0xff526b78},
+        { 17, 16,4.0f,6.0f,4.5f,0xff78634f},
+        {-29,-20,3.0f,3.5f,3.5f,0xff665d70},
+        { 29,-20,3.0f,4.0f,3.5f,0xff52685b},
+        {-29, 20,3.0f,5.0f,3.5f,0xff6e6254},
+        { 29, 20,3.0f,4.5f,3.5f,0xff596778},
+        {-15, 31,4.0f,6.0f,4.0f,0xff735b57},
+        { 15, 31,4.0f,5.0f,4.0f,0xff53616d}
+    };
+    int i;
+    SceCtrlData pad;
     pspDebugScreenInit();
     setup_gu();
-    SceCtrlData pad;
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
 
     for (;;) {
         sceCtrlReadBufferPositive(&pad,1);
-        const float move = 0.10f, turn = 0.045f;
-        if (pad.Buttons & PSP_CTRL_LEFT) player_yaw -= turn;
-        if (pad.Buttons & PSP_CTRL_RIGHT) player_yaw += turn;
-        if (pad.Buttons & PSP_CTRL_UP) {
-            player_x += sinf(player_yaw)*move;
-            player_z -= cosf(player_yaw)*move;
-        }
-        if (pad.Buttons & PSP_CTRL_DOWN) {
-            player_x -= sinf(player_yaw)*move;
-            player_z += cosf(player_yaw)*move;
+        {
+            const float move = 0.13f, turn = 0.045f;
+            if (pad.Buttons & PSP_CTRL_LEFT) player_yaw -= turn;
+            if (pad.Buttons & PSP_CTRL_RIGHT) player_yaw += turn;
+            if (pad.Buttons & PSP_CTRL_UP) {
+                player_x += sinf(player_yaw)*move;
+                player_z -= cosf(player_yaw)*move;
+            }
+            if (pad.Buttons & PSP_CTRL_DOWN) {
+                player_x -= sinf(player_yaw)*move;
+                player_z += cosf(player_yaw)*move;
+            }
         }
 
         sceGuStart(GU_DIRECT,display_list);
-        sceGuClearColor(0xff657b91);
+        sceGuClearColor(0xff8799a8);
         sceGuClearDepth(0);
         sceGuClear(GU_COLOR_BUFFER_BIT|GU_DEPTH_BUFFER_BIT);
 
@@ -99,7 +152,7 @@ int main(void) {
         sceGumMatrixMode(GU_VIEW);
         sceGumLoadIdentity();
         {
-            ScePspFVector3 eye = {player_x-sinf(player_yaw)*8.0f,5.0f,player_z+cosf(player_yaw)*8.0f};
+            ScePspFVector3 eye = {player_x-sinf(player_yaw)*9.0f,6.0f,player_z+cosf(player_yaw)*9.0f};
             ScePspFVector3 target = {player_x,1.0f,player_z};
             ScePspFVector3 up = {0.0f,1.0f,0.0f};
             sceGumLookAt(&eye,&target,&up);
@@ -107,12 +160,34 @@ int main(void) {
         sceGumMatrixMode(GU_MODEL);
         sceGumLoadIdentity();
 
-        draw_cube(player_x,-1.25f,player_z,20.0f);
-        draw_cube(-8.0f,3.0f,-14.0f,3.0f);
-        draw_cube(7.0f,4.0f,-18.0f,4.0f);
-        draw_cube(-16.0f,2.0f,4.0f,2.5f);
-        draw_cube(15.0f,5.0f,8.0f,5.0f);
-        draw_cube(player_x,0.8f,player_z,0.55f);
+        /* City ground, two crossing roads, pavements and lane markings. */
+        draw_box(0,-0.35f,0,65.0f,0.25f,65.0f,0xff52734b);
+        draw_box(0,-0.08f,0,65.0f,0.08f,5.0f,0xff30343a);
+        draw_box(0,-0.07f,0,5.0f,0.08f,65.0f,0xff30343a);
+        draw_box(0,0.02f,6.1f,65.0f,0.10f,1.0f,0xff999b9b);
+        draw_box(0,0.02f,-6.1f,65.0f,0.10f,1.0f,0xff999b9b);
+        draw_box(6.1f,0.02f,0,1.0f,0.10f,65.0f,0xff999b9b);
+        draw_box(-6.1f,0.02f,0,1.0f,0.10f,65.0f,0xff999b9b);
+        for (i = -5; i <= 5; ++i) {
+            draw_box(i*5.0f,0.015f,0,1.25f,0.025f,0.10f,0xffe6dfb0);
+            draw_box(0,0.015f,i*5.0f,0.10f,0.025f,1.25f,0xffe6dfb0);
+        }
+
+        for (i = 0; i < (int)(sizeof(buildings)/sizeof(buildings[0])); ++i)
+            draw_building(&buildings[i]);
+
+        draw_tree(-8,-10); draw_tree(8,-10);
+        draw_tree(-8,10); draw_tree(8,10);
+        draw_tree(-24,-10); draw_tree(24,-10);
+        draw_tree(-24,10); draw_tree(24,10);
+        draw_lamp(-7,-7); draw_lamp(7,-7);
+        draw_lamp(-7,7); draw_lamp(7,7);
+
+        /* Simple visible player placeholder: jacket, trousers and head. */
+        draw_box(player_x,0.95f,player_z,0.38f,0.58f,0.25f,0xff263f72);
+        draw_box(player_x,1.75f,player_z,0.27f,0.27f,0.27f,0xffc99470);
+        draw_box(player_x,0.28f,player_z-0.12f,0.14f,0.30f,0.15f,0xff25252b);
+        draw_box(player_x,0.28f,player_z+0.12f,0.14f,0.30f,0.15f,0xff25252b);
 
         sceGuFinish();
         sceGuSync(0,0);
@@ -121,10 +196,10 @@ int main(void) {
 
         pspDebugScreenSetXY(1,1);
         pspDebugScreenSetTextColor(0xffffffff);
-        pspDebugScreenPrintf("NEXTCRIME: PSP - 3D CITY TEST\n");
+        pspDebugScreenPrintf("NEXTCRIME PSP - CITY BLOCKOUT\n");
         pspDebugScreenPrintf("D-PAD: MOVE / TURN\n");
         pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
-        pspDebugScreenPrintf("Prototype 0.1");
+        pspDebugScreenPrintf("Build 0.2 - first city district");
     }
     sceGuTerm();
     sceKernelExitGame();
