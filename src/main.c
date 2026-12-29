@@ -389,17 +389,24 @@ static void setup_gu(void) {
 }
 
 int main(void) {
+    /* Compact downtown blocks: buildings sit between a connected street grid. */
     static const Building buildings[] = {
-        {-15,-17,3.8f,5.0f,4.0f,0xff59616d},
-        { 15,-18,4.5f,7.0f,4.2f,0xff765b4d},
-        {-18, 15,3.5f,4.2f,4.0f,0xff526b78},
-        { 17, 16,4.0f,6.0f,4.5f,0xff78634f},
-        {-29,-20,3.0f,3.5f,3.5f,0xff665d70},
-        { 29,-20,3.0f,4.0f,3.5f,0xff52685b},
-        {-29, 20,3.0f,5.0f,3.5f,0xff6e6254},
-        { 29, 20,3.0f,4.5f,3.5f,0xff596778},
-        {-15, 31,4.0f,6.0f,4.0f,0xff735b57},
-        { 15, 31,4.0f,5.0f,4.0f,0xff53616d}
+        {-12,-12,3.6f,5.0f,3.7f,0xff59616d},
+        { 12,-12,3.8f,7.0f,3.6f,0xff765b4d},
+        {-28,-12,3.4f,4.2f,3.8f,0xff526b78},
+        { 28,-12,3.5f,6.0f,3.7f,0xff78634f},
+        {-12, 12,3.7f,5.8f,3.6f,0xff665d70},
+        { 12, 12,3.5f,4.8f,3.8f,0xff52685b},
+        {-28, 12,3.5f,6.2f,3.7f,0xff6e6254},
+        { 28, 12,3.8f,5.0f,3.6f,0xff596778},
+        {-12,-28,3.8f,7.2f,3.6f,0xff735b57},
+        { 12,-28,3.6f,5.5f,3.8f,0xff53616d},
+        {-28,-28,3.5f,4.6f,3.6f,0xff765e49},
+        { 28,-28,3.7f,6.4f,3.8f,0xff536b65},
+        {-12, 28,3.6f,5.2f,3.7f,0xff6a596e},
+        { 12, 28,3.8f,7.5f,3.6f,0xff536477},
+        {-28, 28,3.5f,4.8f,3.8f,0xff78634f},
+        { 28, 28,3.7f,6.0f,3.6f,0xff5b6d5c}
     };
     int i;
     unsigned int old_buttons = 0;
@@ -519,17 +526,28 @@ int main(void) {
 
         /* Bright, layered city district: landscaped blocks, asphalt, curbs and pavements. */
         draw_box(0,-0.35f,0,70.0f,0.25f,70.0f,0xff66865a);
-        /* Twin paved avenues with raised concrete sidewalks */
-        draw_box(0,-0.08f,0,70.0f,0.08f,5.0f,0xff30363c);
-        draw_box(0,-0.08f,0,5.0f,0.08f,70.0f,0xff30363c);
-        draw_box(0,0.02f,6.1f,70.0f,0.10f,1.05f,0xffaaa99e);
-        draw_box(0,0.02f,-6.1f,70.0f,0.10f,1.05f,0xffaaa99e);
-        draw_box(6.1f,0.02f,0,1.05f,0.10f,70.0f,0xffaaa99e);
-        draw_box(-6.1f,0.02f,0,1.05f,0.10f,70.0f,0xffaaa99e);
-        draw_box(0,0.075f,7.24f,70.0f,0.055f,0.12f,0xffd0cfc3);
-        draw_box(0,0.075f,-7.24f,70.0f,0.055f,0.12f,0xffd0cfc3);
-        draw_box(7.24f,0.075f,0,0.12f,0.055f,70.0f,0xffd0cfc3);
-        draw_box(-7.24f,0.075f,0,0.12f,0.055f,70.0f,0xffd0cfc3);
+        /* Three connected asphalt avenues in each direction, with raised sidewalks. */
+        for (i=-1;i<=1;++i) {
+            float lane = (float)i * 20.0f;
+            draw_box(0,-0.08f,lane,70.0f,0.08f,4.4f,0xff292f35);
+            draw_box(lane,-0.08f,0,4.4f,0.08f,70.0f,0xff292f35);
+            draw_box(0,0.015f,lane+5.25f,70.0f,0.095f,0.82f,0xff92938f);
+            draw_box(0,0.015f,lane-5.25f,70.0f,0.095f,0.82f,0xff92938f);
+            draw_box(lane+5.25f,0.015f,0,0.82f,0.095f,70.0f,0xff92938f);
+            draw_box(lane-5.25f,0.015f,0,0.82f,0.095f,70.0f,0xff92938f);
+            draw_box(0,0.075f,lane+6.12f,70.0f,0.045f,0.10f,0xffc4c2b7);
+            draw_box(0,0.075f,lane-6.12f,70.0f,0.045f,0.10f,0xffc4c2b7);
+            draw_box(lane+6.12f,0.075f,0,0.10f,0.045f,70.0f,0xffc4c2b7);
+            draw_box(lane-6.12f,0.075f,0,0.10f,0.045f,70.0f,0xffc4c2b7);
+            /* Broken centre lines: short, repeated road paint instead of long bars. */
+            {
+                int mark;
+                for (mark=-6;mark<=6;++mark) {
+                    draw_box(mark*5.0f,0.012f,lane,1.25f,0.012f,0.055f,0xffd7d4c8);
+                    draw_box(lane,0.012f,mark*5.0f,0.055f,0.012f,1.25f,0xffd7d4c8);
+                }
+            }
+        }
         /* Small grass verges and landscaped city corners */
         draw_box(-9.0f,0.01f,-9.0f,1.0f,0.025f,1.0f,0xff78935d);
         draw_box(9.0f,0.01f,-9.0f,1.0f,0.025f,1.0f,0xff78935d);
@@ -578,7 +596,7 @@ int main(void) {
                 pspDebugScreenPrintf("Approach the red car to enter\n");
             pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
         }
-        pspDebugScreenPrintf("Build 0.6 - optimized character & city");
+        pspDebugScreenPrintf("Build 0.7 - connected downtown streets");
     }
     sceGuTerm();
     sceKernelExitGame();
