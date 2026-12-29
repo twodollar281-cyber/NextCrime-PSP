@@ -64,6 +64,52 @@ static void draw_box(float x, float y, float z, float sx, float sy, float sz, un
     }
 }
 
+
+static unsigned int shade_color(unsigned int color, float factor) {
+    unsigned int a = color & 0xff000000u;
+    unsigned int r = (unsigned int)((color & 0xffu) * factor);
+    unsigned int g = (unsigned int)(((color >> 8) & 0xffu) * factor);
+    unsigned int b = (unsigned int)(((color >> 16) & 0xffu) * factor);
+    if (r > 255u) r = 255u; if (g > 255u) g = 255u; if (b > 255u) b = 255u;
+    return a | (b << 16) | (g << 8) | r;
+}
+
+/* Faceted ellipsoids give people, foliage and street props rounded silhouettes
+   while keeping the mesh small enough for the PSP. */
+static void draw_ellipsoid(float x, float y, float z, float sx, float sy, float sz,
+                           unsigned int color) {
+    enum { RINGS = 8, SEGMENTS = 12 };
+    Vertex v[RINGS * SEGMENTS * 6];
+    int r, s, n = 0;
+    for (r = 0; r < RINGS; ++r) {
+        float p0 = PI * (float)r / (float)RINGS;
+        float p1 = PI * (float)(r + 1) / (float)RINGS;
+        for (s = 0; s < SEGMENTS; ++s) {
+            float t0 = 2.0f * PI * (float)s / (float)SEGMENTS;
+            float t1 = 2.0f * PI * (float)(s + 1) / (float)SEGMENTS;
+            float x00 = sinf(p0)*cosf(t0), y00 = cosf(p0), z00 = sinf(p0)*sinf(t0);
+            float x10 = sinf(p1)*cosf(t0), y10 = cosf(p1), z10 = sinf(p1)*sinf(t0);
+            float x11 = sinf(p1)*cosf(t1), y11 = cosf(p1), z11 = sinf(p1)*sinf(t1);
+            float x01 = sinf(p0)*cosf(t1), y01 = cosf(p0), z01 = sinf(p0)*sinf(t1);
+            unsigned int top = shade_color(color, 0.82f + 0.18f * (y00 > 0.0f ? y00 : 0.0f));
+            unsigned int mid = shade_color(color, 0.84f + 0.16f * (y10 > 0.0f ? y10 : 0.0f));
+            unsigned int side = shade_color(color, 0.78f + 0.14f * (x11 > 0.0f ? x11 : 0.0f));
+            v[n++] = (Vertex){top,x00,y00,z00};
+            v[n++] = (Vertex){mid,x10,y10,z10};
+            v[n++] = (Vertex){side,x11,y11,z11};
+            v[n++] = (Vertex){top,x00,y00,z00};
+            v[n++] = (Vertex){side,x11,y11,z11};
+            v[n++] = (Vertex){shade_color(color,0.86f),x01,y01,z01};
+        }
+    }
+    sceGumPushMatrix();
+    sceGumTranslate(&(ScePspFVector3){x,y,z});
+    sceGumScale(&(ScePspFVector3){sx,sy,sz});
+    sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
+                    n, NULL, v);
+    sceGumPopMatrix();
+}
+
 static void draw_wheel(float x, float y, float z, float steer, float roll) {
     Vertex v[216];
     int i, n = 0;
@@ -346,7 +392,7 @@ int main(void) {
         }
 
         sceGuStart(GU_DIRECT,display_list);
-        sceGuClearColor(0xff8799a8);
+        sceGuClearColor(0xffb8d7ef);
         sceGuClearDepth(0);
         sceGuClear(GU_COLOR_BUFFER_BIT|GU_DEPTH_BUFFER_BIT);
 
@@ -369,18 +415,25 @@ int main(void) {
         sceGumMatrixMode(GU_MODEL);
         sceGumLoadIdentity();
 
-        /* Small city district: ground, crossing roads, pavements and markings. */
-        draw_box(0,-0.35f,0,65.0f,0.25f,65.0f,0xff52734b);
-        draw_box(0,-0.08f,0,65.0f,0.08f,5.0f,0xff30343a);
-        draw_box(0,-0.07f,0,5.0f,0.08f,65.0f,0xff30343a);
-        draw_box(0,0.02f,6.1f,65.0f,0.10f,1.0f,0xff999b9b);
-        draw_box(0,0.02f,-6.1f,65.0f,0.10f,1.0f,0xff999b9b);
-        draw_box(6.1f,0.02f,0,1.0f,0.10f,65.0f,0xff999b9b);
-        draw_box(-6.1f,0.02f,0,1.0f,0.10f,65.0f,0xff999b9b);
-        for (i = -5; i <= 5; ++i) {
-            draw_box(i*5.0f,0.015f,0,1.25f,0.025f,0.10f,0xffe6dfb0);
-            draw_box(0,0.015f,i*5.0f,0.10f,0.025f,1.25f,0xffe6dfb0);
-        }
+        /* Bright, layered city district: landscaped blocks, asphalt, curbs and pavements. */
+        draw_box(0,-0.35f,0,70.0f,0.25f,70.0f,0xff66865a);
+        /* Twin paved avenues with raised concrete sidewalks */
+        draw_box(0,-0.08f,0,70.0f,0.08f,5.0f,0xff30363c);
+        draw_box(0,-0.08f,0,5.0f,0.08f,70.0f,0xff30363c);
+        draw_box(0,0.02f,6.1f,70.0f,0.10f,1.05f,0xffaaa99e);
+        draw_box(0,0.02f,-6.1f,70.0f,0.10f,1.05f,0xffaaa99e);
+        draw_box(6.1f,0.02f,0,1.05f,0.10f,70.0f,0xffaaa99e);
+        draw_box(-6.1f,0.02f,0,1.05f,0.10f,70.0f,0xffaaa99e);
+        draw_box(0,0.075f,7.24f,70.0f,0.055f,0.12f,0xffd0cfc3);
+        draw_box(0,0.075f,-7.24f,70.0f,0.055f,0.12f,0xffd0cfc3);
+        draw_box(7.24f,0.075f,0,0.12f,0.055f,70.0f,0xffd0cfc3);
+        draw_box(-7.24f,0.075f,0,0.12f,0.055f,70.0f,0xffd0cfc3);
+        /* Small grass verges and landscaped city corners */
+        draw_box(-9.0f,0.01f,-9.0f,1.0f,0.025f,1.0f,0xff78935d);
+        draw_box(9.0f,0.01f,-9.0f,1.0f,0.025f,1.0f,0xff78935d);
+        draw_box(-9.0f,0.01f,9.0f,1.0f,0.025f,1.0f,0xff78935d);
+        draw_box(9.0f,0.01f,9.0f,1.0f,0.025f,1.0f,0xff78935d);
+        draw_street_scene();
 
         for (i = 0; i < (int)(sizeof(buildings)/sizeof(buildings[0])); ++i)
             draw_building(&buildings[i]);
@@ -391,6 +444,9 @@ int main(void) {
         draw_tree(-24,10); draw_tree(24,10);
         draw_lamp(-7,-7); draw_lamp(7,-7);
         draw_lamp(-7,7); draw_lamp(7,7);
+        draw_bench(-9.2f,-7.0f); draw_bench(9.2f,7.0f);
+        draw_traffic_light(-4.75f,-4.75f,0);
+        draw_traffic_light(4.75f,4.75f,1);
 
         draw_car();
         if (!driving) draw_player();
@@ -402,7 +458,7 @@ int main(void) {
 
         pspDebugScreenSetXY(1,1);
         pspDebugScreenSetTextColor(0xffffffff);
-        pspDebugScreenPrintf("NEXTCRIME PSP - CHARACTER + CAR TEST\n");
+        pspDebugScreenPrintf("NEXTCRIME PSP - CITY & CHARACTER\n");
         if (driving) {
             pspDebugScreenPrintf("DRIVING  | D-PAD: STEER / DRIVE\n");
             pspDebugScreenPrintf("TRIANGLE: EXIT VEHICLE\n");
@@ -415,7 +471,7 @@ int main(void) {
                 pspDebugScreenPrintf("Approach the red car to enter\n");
             pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
         }
-        pspDebugScreenPrintf("Build 0.4 - vehicle handling");
+        pspDebugScreenPrintf("Build 0.5 - character & city");
     }
     sceGuTerm();
     sceKernelExitGame();
