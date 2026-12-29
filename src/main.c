@@ -70,7 +70,9 @@ static unsigned int shade_color(unsigned int color, float factor) {
     unsigned int r = (unsigned int)((color & 0xffu) * factor);
     unsigned int g = (unsigned int)(((color >> 8) & 0xffu) * factor);
     unsigned int b = (unsigned int)(((color >> 16) & 0xffu) * factor);
-    if (r > 255u) r = 255u; if (g > 255u) g = 255u; if (b > 255u) b = 255u;
+    if (r > 255u) r = 255u;
+    if (g > 255u) g = 255u;
+    if (b > 255u) b = 255u;
     return a | (b << 16) | (g << 8) | r;
 }
 
@@ -144,78 +146,170 @@ static void draw_wheel(float x, float y, float z, float steer, float roll) {
 }
 
 static void draw_building(const Building *b) {
-    float y = b->h;
+    float front = b->z + b->d + 0.035f;
     int row, col;
-    draw_box(b->x, y, b->z, b->w, b->h, b->d, b->color);
-    draw_box(b->x, y + b->h + 0.12f, b->z, b->w + 0.12f, 0.12f, b->d + 0.12f, 0xff343b46);
-    for (row = 0; row < (int)(b->h / 1.3f) && row < 5; ++row) {
+    draw_box(b->x, b->h, b->z, b->w, b->h, b->d, b->color);
+    draw_box(b->x, b->h*2.0f + 0.10f, b->z, b->w + 0.16f, 0.10f,
+             b->d + 0.16f, 0xff343b46);
+    draw_box(b->x, b->h, front + 0.012f, b->w*0.94f, b->h*0.96f,
+             0.018f, shade_color(b->color,1.12f));
+    for (row = 0; row < (int)((b->h*2.0f - 1.0f)/1.35f) && row < 9; ++row) {
         for (col = -1; col <= 1; ++col) {
-            draw_box(b->x + col * (b->w * 0.48f), 1.0f + row * 1.25f,
-                     b->z + b->d + 0.025f, 0.22f, 0.28f, 0.035f, 0xff78b6ce);
+            float wx = b->x + col * (b->w * 0.53f);
+            float wy = 1.0f + row * 1.30f;
+            unsigned int glass = ((row + col + 4) % 3 == 0) ? 0xff8eb6c5 : 0xff527b91;
+            if ((row + col) % 4 == 0) glass = 0xffdfb978;
+            draw_box(wx,wy,front + 0.055f,0.30f,0.43f,0.035f,0xff303944);
+            draw_box(wx,wy,front + 0.080f,0.245f,0.35f,0.018f,glass);
+            draw_box(wx,wy - 0.25f,front + 0.085f,0.34f,0.045f,0.055f,0xffc0b7a3);
+            draw_box(wx,wy + 0.02f,front + 0.102f,0.018f,0.37f,0.012f,0xffb7c1c5);
         }
     }
+    draw_box(b->x,0.78f,front + 0.065f,b->w*0.30f,0.70f,0.06f,0xff252e35);
+    draw_box(b->x,0.80f,front + 0.105f,b->w*0.24f,0.58f,0.025f,0xff47778b);
+    draw_box(b->x,1.55f,front + 0.10f,b->w*0.48f,0.10f,0.12f,0xffd5b77d);
+    draw_box(b->x - b->w*0.63f, b->h, front + 0.045f,0.055f,b->h*0.90f,0.05f,0xff9b9a91);
+    draw_box(b->x + b->w*0.63f, b->h, front + 0.045f,0.055f,b->h*0.90f,0.05f,0xff9b9a91);
+    for (row = 0; row < (int)((b->h*2.0f - 1.2f)/1.6f) && row < 7; ++row) {
+        float wy = 1.25f + row*1.55f;
+        draw_box(b->x + b->w + 0.045f,wy,b->z,0.035f,0.34f,0.28f,0xff34414b);
+        draw_box(b->x + b->w + 0.070f,wy,b->z,0.020f,0.27f,0.21f,0xff62899a);
+    }
+    draw_box(b->x - b->w*0.35f,b->h*2.0f + 0.36f,b->z,0.38f,0.22f,0.34f,0xff68717a);
+    draw_box(b->x - b->w*0.35f,b->h*2.0f + 0.49f,b->z,0.25f,0.035f,0.22f,0xffa6afb4);
 }
 
 static void draw_tree(float x, float z) {
-    draw_box(x, 1.0f, z, 0.22f, 1.0f, 0.22f, 0xff49301d);
-    draw_box(x, 2.35f, z, 0.95f, 0.95f, 0.95f, 0xff286b35);
-    draw_box(x, 3.05f, z, 0.62f, 0.62f, 0.62f, 0xff398747);
+    draw_box(x,0.95f,z,0.18f,0.95f,0.18f,0xff49301d);
+    draw_ellipsoid(x,2.05f,z,0.82f,0.88f,0.78f,0xff286b35);
+    draw_ellipsoid(x-0.42f,2.35f,z-0.08f,0.54f,0.58f,0.52f,0xff347b3c);
+    draw_ellipsoid(x+0.42f,2.28f,z+0.06f,0.52f,0.57f,0.50f,0xff398747);
+    draw_ellipsoid(x,2.78f,z,0.45f,0.48f,0.44f,0xff4b9550);
+    draw_box(x,0.10f,z,1.05f,0.10f,1.05f,0xff777b70);
+    draw_box(x,0.19f,z,0.92f,0.035f,0.92f,0xff4d6742);
 }
-
 static void draw_lamp(float x, float z) {
-    draw_box(x, 2.1f, z, 0.09f, 2.1f, 0.09f, 0xff35383b);
-    draw_box(x, 4.25f, z, 0.48f, 0.10f, 0.18f, 0xffffdf91);
+    draw_box(x,2.05f,z,0.075f,2.05f,0.075f,0xff35383b);
+    draw_box(x+0.25f,4.05f,z,0.34f,0.055f,0.055f,0xff35383b);
+    draw_box(x+0.53f,3.91f,z,0.07f,0.19f,0.07f,0xff35383b);
+    draw_ellipsoid(x+0.53f,3.77f,z,0.22f,0.10f,0.19f,0xffffe6a5);
+}
+static void draw_bench(float x, float z) {
+    draw_box(x,0.55f,z,0.76f,0.08f,0.25f,0xff795338);
+    draw_box(x,0.88f,z+0.20f,0.76f,0.32f,0.07f,0xff795338);
+    draw_box(x-0.58f,0.32f,z,0.06f,0.28f,0.07f,0xff343b40);
+    draw_box(x+0.58f,0.32f,z,0.06f,0.28f,0.07f,0xff343b40);
+    draw_box(x,0.32f,z-0.08f,0.06f,0.28f,0.06f,0xff343b40);
+    draw_box(x,0.32f,z+0.08f,0.06f,0.28f,0.06f,0xff343b40);
+}
+static void draw_traffic_light(float x, float z, int facing) {
+    float side = facing ? 0.0f : 1.0f;
+    draw_box(x,1.75f,z,0.055f,1.75f,0.055f,0xff34383c);
+    draw_box(x,3.18f,z,0.19f,0.43f,0.15f,0xff22282d);
+    draw_ellipsoid(x,3.42f,z-0.16f*side,0.085f,0.085f,0.07f,0xffe34b38);
+    draw_ellipsoid(x,3.18f,z-0.16f*side,0.085f,0.085f,0.07f,0xffffd35b);
+    draw_ellipsoid(x,2.94f,z-0.16f*side,0.085f,0.085f,0.07f,0xff56b96c);
+}
+static void draw_crosswalk(void) {
+    int i;
+    for (i=-4;i<=4;++i) {
+        draw_box(i*0.62f,0.035f,-4.12f,0.20f,0.018f,0.72f,0xffe9e8db);
+        draw_box(i*0.62f,0.035f, 4.12f,0.20f,0.018f,0.72f,0xffe9e8db);
+        draw_box(-4.12f,0.035f,i*0.62f,0.72f,0.018f,0.20f,0xffe9e8db);
+        draw_box( 4.12f,0.035f,i*0.62f,0.72f,0.018f,0.20f,0xffe9e8db);
+    }
+}
+static void draw_street_scene(void) {
+    int i;
+    for (i=-6;i<=6;++i) {
+        draw_box(i*5.0f,0.018f,0,1.35f,0.018f,0.075f,0xffe7d58d);
+        draw_box(0,0.018f,i*5.0f,0.075f,0.018f,1.35f,0xffe7d58d);
+    }
+    draw_box(0,0.022f,-4.35f,65.0f,0.018f,0.045f,0xffd1d0c4);
+    draw_box(0,0.022f, 4.35f,65.0f,0.018f,0.045f,0xffd1d0c4);
+    draw_box(-4.35f,0.022f,0,0.045f,0.018f,65.0f,0xffd1d0c4);
+    draw_box( 4.35f,0.022f,0,0.045f,0.018f,65.0f,0xffd1d0c4);
+    draw_crosswalk();
+    for (i=-7;i<=7;++i) {
+        draw_box(i*4.0f,0.035f,6.25f,0.025f,0.012f,0.88f,0xffa7a69b);
+        draw_box(i*4.0f,0.035f,-6.25f,0.025f,0.012f,0.88f,0xffa7a69b);
+        draw_box(6.25f,0.035f,i*4.0f,0.88f,0.012f,0.025f,0xffa7a69b);
+        draw_box(-6.25f,0.035f,i*4.0f,0.88f,0.012f,0.025f,0xffa7a69b);
+    }
+    draw_box(-3.75f,0.04f,-2.5f,0.23f,0.014f,0.42f,0xff262b30);
+    draw_box( 3.75f,0.04f, 2.5f,0.23f,0.014f,0.42f,0xff262b30);
+    for (i=-3;i<=3;++i) {
+        draw_box(-3.75f+i*0.06f,0.058f,-2.5f,0.012f,0.008f,0.36f,0xff899094);
+        draw_box( 3.75f+i*0.06f,0.058f, 2.5f,0.012f,0.008f,0.36f,0xff899094);
+    }
 }
 
 static void draw_player(void) {
-    float swing = sinf(walk_phase) * 0.48f;
+    float swing = sinf(walk_phase) * 0.42f;
+    float step = fabsf(sinf(walk_phase)) * 0.045f;
     sceGumPushMatrix();
     {
-        ScePspFVector3 p = {player_x,0.0f,player_z};
-        sceGumTranslate(&p);
+        sceGumTranslate(&(ScePspFVector3){player_x,0.0f,player_z});
         sceGumRotateY(player_yaw);
+        draw_ellipsoid(0,1.43f,0,0.15f,0.19f,0.14f,0xffbb8567);
+        draw_ellipsoid(0,1.08f,0,0.35f,0.47f,0.22f,0xff263f72);
+        draw_ellipsoid(0,0.79f,0,0.31f,0.19f,0.20f,0xff243961);
+        draw_box(0,1.13f,-0.218f,0.045f,0.32f,0.025f,0xffd5d9dc);
+        draw_box(0,0.78f,-0.19f,0.29f,0.045f,0.035f,0xff35343a);
+        draw_box(-0.22f,1.18f,-0.15f,0.035f,0.16f,0.025f,0xff71839b);
+        draw_box(0.22f,1.18f,-0.15f,0.035f,0.16f,0.025f,0xff71839b);
 
-        /* Jacket, collar and belt */
-        draw_box(0,1.08f,0,0.39f,0.48f,0.24f,0xff263f72);
-        draw_box(0,0.76f,0,0.37f,0.08f,0.25f,0xff34343a);
-        draw_box(0,1.47f,0,0.13f,0.13f,0.13f,0xffbd896d);
+        draw_ellipsoid(0,1.83f,0,0.225f,0.30f,0.19f,0xffc99470);
+        draw_ellipsoid(0,2.045f,0.018f,0.232f,0.115f,0.205f,0xff30251f);
+        draw_ellipsoid(-0.17f,1.99f,0.025f,0.07f,0.15f,0.15f,0xff30251f);
+        draw_ellipsoid(0.17f,1.99f,0.025f,0.07f,0.15f,0.15f,0xff30251f);
+        draw_ellipsoid(-0.23f,1.84f,0,0.055f,0.085f,0.065f,0xffbd896d);
+        draw_ellipsoid(0.23f,1.84f,0,0.055f,0.085f,0.065f,0xffbd896d);
+        draw_ellipsoid(-0.078f,1.865f,-0.174f,0.033f,0.026f,0.018f,0xfff4e8d3);
+        draw_ellipsoid(0.078f,1.865f,-0.174f,0.033f,0.026f,0.018f,0xfff4e8d3);
+        draw_ellipsoid(-0.078f,1.865f,-0.190f,0.014f,0.019f,0.010f,0xff252326);
+        draw_ellipsoid(0.078f,1.865f,-0.190f,0.014f,0.019f,0.010f,0xff252326);
+        draw_ellipsoid(-0.078f,1.91f,-0.18f,0.043f,0.015f,0.018f,0xff47352e);
+        draw_ellipsoid(0.078f,1.91f,-0.18f,0.043f,0.015f,0.018f,0xff47352e);
+        draw_ellipsoid(0,1.78f,-0.195f,0.035f,0.055f,0.035f,0xffb98263);
+        draw_ellipsoid(0,1.69f,-0.178f,0.060f,0.018f,0.016f,0xff754c43);
 
-        /* Head, hair, ears and simple face details */
-        draw_box(0,1.88f,0,0.25f,0.29f,0.23f,0xffc99470);
-        draw_box(0,2.12f,0.015f,0.26f,0.09f,0.24f,0xff30251f);
-        draw_box(-0.265f,1.90f,0,0.055f,0.10f,0.08f,0xffbd896d);
-        draw_box(0.265f,1.90f,0,0.055f,0.10f,0.08f,0xffbd896d);
-        draw_box(-0.09f,1.94f,-0.214f,0.035f,0.035f,0.025f,0xff202020);
-        draw_box(0.09f,1.94f,-0.214f,0.035f,0.035f,0.025f,0xff202020);
-
-        /* Animated arms pivot at the shoulders */
         sceGumPushMatrix();
-        sceGumTranslate(&(ScePspFVector3){-0.46f,1.40f,0});
+        sceGumTranslate(&(ScePspFVector3){-0.34f,1.38f,0});
         sceGumRotateX(swing);
-        draw_box(0,-0.31f,0,0.14f,0.37f,0.15f,0xff263f72);
-        draw_box(0,-0.59f,0,0.12f,0.13f,0.13f,0xffc99470);
+        draw_ellipsoid(0,-0.20f,0,0.135f,0.25f,0.14f,0xff263f72);
+        draw_ellipsoid(0,-0.43f,0,0.115f,0.12f,0.12f,0xffbd896d);
+        draw_ellipsoid(0,-0.60f,-0.015f,0.105f,0.22f,0.105f,0xff263f72);
+        draw_ellipsoid(0,-0.79f,-0.045f,0.085f,0.105f,0.085f,0xffc99470);
         sceGumPopMatrix();
 
         sceGumPushMatrix();
-        sceGumTranslate(&(ScePspFVector3){0.46f,1.40f,0});
+        sceGumTranslate(&(ScePspFVector3){0.34f,1.38f,0});
         sceGumRotateX(-swing);
-        draw_box(0,-0.31f,0,0.14f,0.37f,0.15f,0xff263f72);
-        draw_box(0,-0.59f,0,0.12f,0.13f,0.13f,0xffc99470);
+        draw_ellipsoid(0,-0.20f,0,0.135f,0.25f,0.14f,0xff263f72);
+        draw_ellipsoid(0,-0.43f,0,0.115f,0.12f,0.12f,0xffbd896d);
+        draw_ellipsoid(0,-0.60f,-0.015f,0.105f,0.22f,0.105f,0xff263f72);
+        draw_ellipsoid(0,-0.79f,-0.045f,0.085f,0.105f,0.085f,0xffc99470);
         sceGumPopMatrix();
 
-        /* Animated trousers and shoes */
         sceGumPushMatrix();
-        sceGumTranslate(&(ScePspFVector3){-0.19f,0.70f,0});
+        sceGumTranslate(&(ScePspFVector3){-0.17f,0.70f,0});
         sceGumRotateX(-swing);
-        draw_box(0,-0.32f,0,0.17f,0.38f,0.18f,0xff252a32);
-        draw_box(0,-0.57f,-0.055f,0.18f,0.10f,0.29f,0xff17191d);
+        draw_ellipsoid(0,-0.19f,0,0.155f,0.25f,0.16f,0xff252a32);
+        draw_ellipsoid(0,-0.40f,0,0.13f,0.13f,0.13f,0xff30343b);
+        draw_ellipsoid(0,-0.52f,0,0.125f,0.20f,0.13f,0xff252a32);
+        draw_ellipsoid(0,-0.64f,-0.06f+step,0.15f,0.07f,0.25f,0xff17191d);
+        draw_box(0,-0.64f,-0.12f+step,0.13f,0.025f,0.11f,0xff555b62);
         sceGumPopMatrix();
 
         sceGumPushMatrix();
-        sceGumTranslate(&(ScePspFVector3){0.19f,0.70f,0});
+        sceGumTranslate(&(ScePspFVector3){0.17f,0.70f,0});
         sceGumRotateX(swing);
-        draw_box(0,-0.32f,0,0.17f,0.38f,0.18f,0xff252a32);
-        draw_box(0,-0.57f,-0.055f,0.18f,0.10f,0.29f,0xff17191d);
+        draw_ellipsoid(0,-0.19f,0,0.155f,0.25f,0.16f,0xff252a32);
+        draw_ellipsoid(0,-0.40f,0,0.13f,0.13f,0.13f,0xff30343b);
+        draw_ellipsoid(0,-0.52f,0,0.125f,0.20f,0.13f,0xff252a32);
+        draw_ellipsoid(0,-0.64f,-0.06f+step,0.15f,0.07f,0.25f,0xff17191d);
+        draw_box(0,-0.64f,-0.12f+step,0.13f,0.025f,0.11f,0xff555b62);
         sceGumPopMatrix();
     }
     sceGumPopMatrix();
