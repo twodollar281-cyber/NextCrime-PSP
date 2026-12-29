@@ -80,35 +80,43 @@ static unsigned int shade_color(unsigned int color, float factor) {
    while keeping the mesh small enough for the PSP. */
 static void draw_ellipsoid(float x, float y, float z, float sx, float sy, float sz,
                            unsigned int color) {
-    enum { RINGS = 8, SEGMENTS = 12 };
-    Vertex v[RINGS * SEGMENTS * 6];
-    int r, s, n = 0;
-    for (r = 0; r < RINGS; ++r) {
-        float p0 = PI * (float)r / (float)RINGS;
-        float p1 = PI * (float)(r + 1) / (float)RINGS;
-        for (s = 0; s < SEGMENTS; ++s) {
-            float t0 = 2.0f * PI * (float)s / (float)SEGMENTS;
-            float t1 = 2.0f * PI * (float)(s + 1) / (float)SEGMENTS;
-            float x00 = sinf(p0)*cosf(t0), y00 = cosf(p0), z00 = sinf(p0)*sinf(t0);
-            float x10 = sinf(p1)*cosf(t0), y10 = cosf(p1), z10 = sinf(p1)*sinf(t0);
-            float x11 = sinf(p1)*cosf(t1), y11 = cosf(p1), z11 = sinf(p1)*sinf(t1);
-            float x01 = sinf(p0)*cosf(t1), y01 = cosf(p0), z01 = sinf(p0)*sinf(t1);
-            unsigned int top = shade_color(color, 0.82f + 0.18f * (y00 > 0.0f ? y00 : 0.0f));
-            unsigned int mid = shade_color(color, 0.84f + 0.16f * (y10 > 0.0f ? y10 : 0.0f));
-            unsigned int side = shade_color(color, 0.78f + 0.14f * (x11 > 0.0f ? x11 : 0.0f));
-            v[n++] = (Vertex){top,x00,y00,z00};
-            v[n++] = (Vertex){mid,x10,y10,z10};
-            v[n++] = (Vertex){side,x11,y11,z11};
-            v[n++] = (Vertex){top,x00,y00,z00};
-            v[n++] = (Vertex){side,x11,y11,z11};
-            v[n++] = (Vertex){shade_color(color,0.86f),x01,y01,z01};
+    enum { RINGS = 8, SEGMENTS = 12, COUNT = RINGS * SEGMENTS * 6 };
+    static Vertex base[COUNT];
+    static float tones[COUNT];
+    static int built = 0;
+    Vertex v[COUNT];
+    int i;
+    if (!built) {
+        int r, s, n = 0;
+        for (r = 0; r < RINGS; ++r) {
+            float p0 = PI * (float)r / (float)RINGS;
+            float p1 = PI * (float)(r + 1) / (float)RINGS;
+            for (s = 0; s < SEGMENTS; ++s) {
+                float t0 = 2.0f * PI * (float)s / (float)SEGMENTS;
+                float t1 = 2.0f * PI * (float)(s + 1) / (float)SEGMENTS;
+                float x00=sinf(p0)*cosf(t0), y00=cosf(p0), z00=sinf(p0)*sinf(t0);
+                float x10=sinf(p1)*cosf(t0), y10=cosf(p1), z10=sinf(p1)*sinf(t0);
+                float x11=sinf(p1)*cosf(t1), y11=cosf(p1), z11=sinf(p1)*sinf(t1);
+                float x01=sinf(p0)*cosf(t1), y01=cosf(p0), z01=sinf(p0)*sinf(t1);
+                base[n]=(Vertex){0,x00,y00,z00}; tones[n++]=0.82f+0.18f*(y00>0.0f?y00:0.0f);
+                base[n]=(Vertex){0,x10,y10,z10}; tones[n++]=0.84f+0.16f*(y10>0.0f?y10:0.0f);
+                base[n]=(Vertex){0,x11,y11,z11}; tones[n++]=0.78f+0.14f*(x11>0.0f?x11:0.0f);
+                base[n]=(Vertex){0,x00,y00,z00}; tones[n++]=0.82f;
+                base[n]=(Vertex){0,x11,y11,z11}; tones[n++]=0.86f;
+                base[n]=(Vertex){0,x01,y01,z01}; tones[n++]=0.86f;
+            }
         }
+        built = 1;
+    }
+    for (i=0;i<COUNT;++i) {
+        v[i].color=shade_color(color,tones[i]);
+        v[i].x=base[i].x; v[i].y=base[i].y; v[i].z=base[i].z;
     }
     sceGumPushMatrix();
     sceGumTranslate(&(ScePspFVector3){x,y,z});
     sceGumScale(&(ScePspFVector3){sx,sy,sz});
     sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
-                    n, NULL, v);
+                    COUNT, NULL, v);
     sceGumPopMatrix();
 }
 
@@ -542,6 +550,11 @@ int main(void) {
         draw_traffic_light(-4.75f,-4.75f,0);
         draw_traffic_light(4.75f,4.75f,1);
 
+        /* Soft ground contact shadows help both models sit naturally in the scene. */
+        draw_ellipsoid(car_x,0.018f,car_z,1.38f,0.025f,1.92f,0xff343b35);
+        if (!driving) {
+            draw_ellipsoid(player_x,0.018f,player_z,0.44f,0.022f,0.32f,0xff3d5038);
+        }
         draw_car();
         if (!driving) draw_player();
 
@@ -565,7 +578,7 @@ int main(void) {
                 pspDebugScreenPrintf("Approach the red car to enter\n");
             pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
         }
-        pspDebugScreenPrintf("Build 0.5 - character & city");
+        pspDebugScreenPrintf("Build 0.6 - optimized character & city");
     }
     sceGuTerm();
     sceKernelExitGame();
