@@ -32,6 +32,7 @@ static int story_stage = 0;
 static float camera_x=0.0f,camera_y=4.0f,camera_z=8.0f;
 static float camera_tx=0.0f,camera_ty=1.2f,camera_tz=0.0f;
 static int camera_ready=0;
+static float npc_phase=0.0f;
 
 static const Vertex cube_vertices[] = {
     {0xff3030e0,-1,-1,1},{0xff3030e0,1,-1,1},{0xff5050ff,1,1,1},
@@ -233,6 +234,22 @@ static void draw_tree(float x, float z) {
     draw_ellipsoid(x,2.78f,z,0.45f,0.48f,0.44f,0xff4b9550);
     draw_box(x,0.10f,z,1.05f,0.10f,1.05f,0xff777b70);
     draw_box(x,0.19f,z,0.92f,0.035f,0.92f,0xff4d6742);
+}
+static void draw_civilian(float x,float z,float yaw,unsigned int jacket) {
+    sceGumPushMatrix();
+    sceGumTranslate(&(ScePspFVector3){x,0.0f,z});
+    sceGumRotateY(yaw);
+    draw_ellipsoid(0,1.43f,0,0.15f,0.19f,0.14f,0xffbd896d);
+    draw_ellipsoid(0,1.08f,0,0.29f,0.43f,0.20f,jacket);
+    draw_ellipsoid(0,1.78f,0,0.19f,0.25f,0.17f,0xffc99470);
+    draw_ellipsoid(0,1.96f,0.015f,0.20f,0.10f,0.18f,0xff29231f);
+    draw_ellipsoid(-0.31f,1.12f,0,0.09f,0.34f,0.10f,jacket);
+    draw_ellipsoid(0.31f,1.12f,0,0.09f,0.34f,0.10f,jacket);
+    draw_ellipsoid(-0.14f,0.38f,0,0.12f,0.38f,0.13f,0xff30343a);
+    draw_ellipsoid(0.14f,0.38f,0,0.12f,0.38f,0.13f,0xff30343a);
+    draw_ellipsoid(-0.14f,0.08f,-0.05f,0.14f,0.08f,0.22f,0xff17191d);
+    draw_ellipsoid(0.14f,0.08f,-0.05f,0.14f,0.08f,0.22f,0xff17191d);
+    sceGumPopMatrix();
 }
 static void draw_mission_marker(float x,float z) {
     draw_ellipsoid(x,0.12f,z,1.05f,0.10f,1.05f,0xffb87b28);
@@ -671,6 +688,10 @@ int main(void) {
         draw_traffic_light(-4.75f,-4.75f,0);
         draw_traffic_light(4.75f,4.75f,1);
         if(story_stage==1) draw_mission_marker(18.0f,18.0f);
+        if(story_stage==2) draw_mission_marker(18.0f,18.0f);
+        draw_civilian(-9.0f,13.0f,0.4f,0xff526c83);
+        draw_civilian(24.0f,-13.0f,-1.1f,0xff76533f);
+        draw_civilian(18.0f,18.0f,2.7f,0xff3c594d);
 
         /* Soft ground contact shadows help both models sit naturally in the scene. */
         draw_ellipsoid(car_x,0.018f,car_z,1.38f,0.025f,1.92f,0xff343b35);
@@ -690,6 +711,7 @@ int main(void) {
            sqrtf((car_x-18.0f)*(car_x-18.0f)+(car_z-18.0f)*(car_z-18.0f))<4.0f) {
             story_stage=2; car_speed=0.0f;
         }
+        if(story_stage==2 && !driving && sqrtf((player_x-18.0f)*(player_x-18.0f)+(player_z-18.0f)*(player_z-18.0f))<3.0f) story_stage=3;
         pspDebugScreenSetXY(1,1);
         pspDebugScreenSetTextColor(0xffffffff);
         pspDebugScreenPrintf("NEXTCRIME  |  STORY MODE\n");
@@ -699,9 +721,12 @@ int main(void) {
         } else if(story_stage==1) {
             pspDebugScreenPrintf("MISSION 01: REACH THE SAFEHOUSE\n");
             pspDebugScreenPrintf("Follow the gold marker.\n");
+        } else if(story_stage==2) {
+            pspDebugScreenPrintf("MISSION 02: MEET THE CONTACT\\n");
+            pspDebugScreenPrintf("Park, get out and meet Murat.\\n");
         } else {
-            pspDebugScreenPrintf("MISSION COMPLETE\n");
-            pspDebugScreenPrintf("The city is only getting started...\n");
+            pspDebugScreenPrintf("MISSION COMPLETE\\n");
+            pspDebugScreenPrintf("Murat: You are late. We need to talk.\\n");
         }
         if(driving) pspDebugScreenPrintf("DRIVE: ANALOG / D-PAD | TRIANGLE: EXIT\n");
         else pspDebugScreenPrintf("MOVE: ANALOG / D-PAD | TRIANGLE: ENTER\n");
