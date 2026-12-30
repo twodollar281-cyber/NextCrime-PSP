@@ -729,6 +729,11 @@ int main(void) {
                     break;
                 }
             }
+            /* Traffic vehicles are solid: impacts stop and bounce the player's car. */
+            if ((fabsf(car_x-traffic_x) < 2.25f && fabsf(car_z-20.0f) < 3.55f) ||
+                (fabsf(car_x+20.0f) < 2.25f && fabsf(car_z-traffic_z) < 3.55f)) {
+                car_x = old_x; car_z = old_z; car_speed *= -0.30f;
+            }
             if (fabsf(car_speed) < 0.025f) car_pitch = 0.0f;
             else car_pitch = (pad.Buttons & PSP_CTRL_UP) ? -0.025f : 0.018f;
         } else {
@@ -758,6 +763,11 @@ int main(void) {
                 if(fabsf(player_x-b->x)<b->w+0.42f && fabsf(player_z-b->z)<b->d+0.42f) {
                     player_x=old_x; player_z=old_z; break;
                 }
+            }
+            /* Pedestrians cannot walk through the moving traffic cars. */
+            if ((fabsf(player_x-traffic_x) < 1.35f && fabsf(player_z-20.0f) < 2.35f) ||
+                (fabsf(player_x+20.0f) < 1.35f && fabsf(player_z-traffic_z) < 2.35f)) {
+                player_x=old_x; player_z=old_z;
             }
         }
 
@@ -869,6 +879,8 @@ int main(void) {
         if (!driving) {
             draw_ellipsoid(player_x,0.018f,player_z,0.44f,0.022f,0.32f,0xff3d5038);
         }
+        draw_ellipsoid(traffic_x,0.018f,20.0f,1.16f,0.024f,1.92f,0xff343b35);
+        draw_ellipsoid(-20.0f,0.018f,traffic_z,1.16f,0.024f,1.92f,0xff343b35);
         draw_traffic_car(traffic_x,20.0f,-PI*0.5f,0xff344f72);
         draw_traffic_car(-20.0f,traffic_z,0.0f,0xffb8b9b4);
         draw_car();
