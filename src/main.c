@@ -32,7 +32,6 @@ static int story_stage = 0;
 static float camera_x=0.0f,camera_y=4.0f,camera_z=8.0f;
 static float camera_tx=0.0f,camera_ty=1.2f,camera_tz=0.0f;
 static int camera_ready=0;
-static float npc_phase=0.0f;
 
 static const Vertex cube_vertices[] = {
     {0xff3030e0,-1,-1,1},{0xff3030e0,1,-1,1},{0xff5050ff,1,1,1},
@@ -722,11 +721,11 @@ int main(void) {
             pspDebugScreenPrintf("MISSION 01: REACH THE SAFEHOUSE\n");
             pspDebugScreenPrintf("Follow the gold marker.\n");
         } else if(story_stage==2) {
-            pspDebugScreenPrintf("MISSION 02: MEET THE CONTACT\\n");
-            pspDebugScreenPrintf("Park, get out and meet Murat.\\n");
+            pspDebugScreenPrintf("MISSION 02: MEET THE CONTACT\n");
+            pspDebugScreenPrintf("Park, get out and meet Murat.\n");
         } else {
-            pspDebugScreenPrintf("MISSION COMPLETE\\n");
-            pspDebugScreenPrintf("Murat: You are late. We need to talk.\\n");
+            pspDebugScreenPrintf("MISSION COMPLETE\n");
+            pspDebugScreenPrintf("Murat: You are late. We need to talk.\n");
         }
         if(driving) pspDebugScreenPrintf("DRIVE: ANALOG / D-PAD | TRIANGLE: EXIT\n");
         else pspDebugScreenPrintf("MOVE: ANALOG / D-PAD | TRIANGLE: ENTER\n");
