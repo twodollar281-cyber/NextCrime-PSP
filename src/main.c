@@ -240,6 +240,8 @@ static void draw_civilian(float x,float z,float yaw,unsigned int jacket) {
                       (jacket==0xff3c594du)?0xff17191bu:0xff29221fu;
     unsigned int shirt=shade_color(jacket,1.18f);
     int contact=(x==18.0f && z==18.0f);
+    int female=(jacket==0xff765b78u || jacket==0xff8a4440u);
+    int broad=(jacket==0xff76533fu || jacket==0xff9a6339u);
     float phase=npc_clock*1.65f+x*0.31f+z*0.19f;
     float stride=contact?0.055f:sinf(phase)*0.34f;
     float arm_swing=contact?0.06f:sinf(phase+PI)*0.30f;
@@ -266,9 +268,14 @@ static void draw_civilian(float x,float z,float yaw,unsigned int jacket) {
     draw_ellipsoid(0.0f,-0.66f,-0.07f,0.145f,0.085f,0.245f,shoes);
     sceGumPopMatrix();
 
-    draw_ellipsoid(0.0f,0.88f,0.0f,0.275f,0.19f,0.19f,pants);
-    draw_ellipsoid(0.0f,1.19f,0.0f,0.325f,0.36f,0.205f,jacket);
-    draw_ellipsoid(0.0f,1.43f,0.0f,0.34f,0.17f,0.205f,shirt);
+    draw_ellipsoid(0.0f,0.88f,0.0f,female?0.235f:(broad?0.31f:0.275f),0.19f,0.19f,pants);
+    draw_ellipsoid(0.0f,1.19f,0.0f,female?0.285f:(broad?0.37f:0.325f),female?0.34f:0.36f,0.205f,jacket);
+    draw_ellipsoid(0.0f,1.43f,0.0f,female?0.29f:0.34f,0.17f,0.205f,shirt);
+    if(female) {
+        draw_ellipsoid(-0.18f,1.48f,0.015f,0.075f,0.13f,0.10f,shade_color(jacket,0.82f));
+        draw_ellipsoid(0.18f,1.48f,0.015f,0.075f,0.13f,0.10f,shade_color(jacket,0.82f));
+        draw_box(0.0f,0.92f,-0.18f,0.18f,0.07f,0.025f,shade_color(jacket,0.72f));
+    }
     draw_ellipsoid(0.0f,1.53f,0.0f,0.105f,0.12f,0.105f,skin);
     draw_box(-0.075f,1.47f,-0.190f,0.075f,0.095f,0.025f,0xffd0d0c8);
     draw_box(0.075f,1.47f,-0.190f,0.075f,0.095f,0.025f,0xffd0d0c8);
@@ -298,9 +305,15 @@ static void draw_civilian(float x,float z,float yaw,unsigned int jacket) {
     draw_ellipsoid(0.0f,1.78f,0.0f,0.19f,0.245f,0.17f,skin);
     draw_ellipsoid(-0.19f,1.79f,-0.005f,0.045f,0.075f,0.045f,skin);
     draw_ellipsoid(0.19f,1.79f,-0.005f,0.045f,0.075f,0.045f,skin);
-    draw_ellipsoid(0.0f,1.985f,0.012f,0.195f,0.105f,0.18f,hair);
-    draw_ellipsoid(-0.155f,1.91f,-0.012f,0.055f,0.12f,0.145f,hair);
-    draw_ellipsoid(0.155f,1.91f,-0.012f,0.055f,0.12f,0.145f,hair);
+    draw_ellipsoid(0.0f,1.985f,0.012f,female?0.205f:0.195f,female?0.12f:0.105f,0.18f,hair);
+    draw_ellipsoid(-0.155f,1.91f,-0.012f,female?0.075f:0.055f,female?0.22f:0.12f,0.145f,hair);
+    draw_ellipsoid(0.155f,1.91f,-0.012f,female?0.075f:0.055f,female?0.22f:0.12f,0.145f,hair);
+    if(female) {
+        draw_ellipsoid(-0.19f,1.70f,0.035f,0.075f,0.22f,0.09f,hair);
+        draw_ellipsoid(0.19f,1.70f,0.035f,0.075f,0.22f,0.09f,hair);
+    } else {
+        draw_ellipsoid(0.0f,1.63f,0.045f,0.13f,0.045f,0.12f,hair);
+    }
     draw_ellipsoid(-0.072f,1.815f,-0.158f,0.030f,0.022f,0.018f,0xfff4eee0);
     draw_ellipsoid(0.072f,1.815f,-0.158f,0.030f,0.022f,0.018f,0xfff4eee0);
     draw_ellipsoid(-0.072f,1.815f,-0.174f,0.014f,0.018f,0.010f,0xff242326);
@@ -701,7 +714,12 @@ int main(void) {
         sceGumLoadIdentity();
 
         /* Bright, layered city district: landscaped blocks, asphalt, curbs and pavements. */
-        draw_box(0,-0.35f,0,70.0f,0.25f,70.0f,0xff66865a);
+        draw_box(0,-0.35f,0,70.0f,0.25f,70.0f,0xff596b50);
+        /* Sidewalk plazas and darker asphalt shoulders break up the flat ground. */
+        draw_box(0,-0.045f,-12.0f,70.0f,0.045f,1.15f,0xff777d7b);
+        draw_box(0,-0.045f,12.0f,70.0f,0.045f,1.15f,0xff777d7b);
+        draw_box(-12.0f,-0.045f,0,1.15f,0.045f,70.0f,0xff777d7b);
+        draw_box(12.0f,-0.045f,0,1.15f,0.045f,70.0f,0xff777d7b);
         /* Three connected asphalt avenues in each direction, with raised sidewalks. */
         for (i=-1;i<=1;++i) {
             float lane = (float)i * 20.0f;
@@ -735,6 +753,8 @@ int main(void) {
             draw_building(&buildings[i]);
 
         draw_tree(-8,-10); draw_tree(8,-10);
+        draw_tree(-31,-18); draw_tree(31,18);
+        draw_tree(-31,18); draw_tree(31,-18);
         draw_tree(-18,-10); draw_tree(18,-10);
         draw_tree(-8,10); draw_tree(8,10);
         draw_tree(-18,10); draw_tree(18,10);
@@ -745,6 +765,7 @@ int main(void) {
         draw_lamp(-7,7); draw_lamp(7,7);
         draw_lamp(-27,7); draw_lamp(27,-7);
         draw_bench(-9.2f,-7.0f); draw_bench(9.2f,7.0f);
+        draw_bench(-29.0f,8.0f); draw_bench(29.0f,-8.0f);
         draw_traffic_light(-4.75f,-4.75f,0);
         draw_traffic_light(4.75f,4.75f,1);
         if(story_stage==1) draw_mission_marker(18.0f,18.0f);
@@ -796,7 +817,7 @@ int main(void) {
         }
         if(driving) pspDebugScreenPrintf("DRIVE: ANALOG / D-PAD | TRIANGLE: EXIT\n");
         else pspDebugScreenPrintf("MOVE: ANALOG / D-PAD | TRIANGLE: ENTER\n");
-        pspDebugScreenPrintf("Build 1.1 - camera, controls & story");
+        pspDebugScreenPrintf("Build 1.3 - city detail, character variety & animation");
     }
     sceGuTerm();
     sceKernelExitGame();
