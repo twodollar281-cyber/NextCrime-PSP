@@ -18,6 +18,9 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 static unsigned int __attribute__((aligned(16))) display_list[LIST_SIZE];
 
 typedef struct { unsigned int color; float x, y, z; } Vertex;
+typedef struct { float u, v; unsigned int color; float x, y, z; } TextureVertex;
+static unsigned int __attribute__((aligned(16))) road_texture[32*32];
+static int road_texture_ready = 0;
 typedef struct { float x, z, w, h, d; unsigned int color; } Building;
 
 static float player_x = 0.0f, player_z = 0.0f, player_yaw = 0.0f;
@@ -192,6 +195,47 @@ static void draw_wheel(float x, float y, float z, float steer, float roll) {
     sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
                     n, NULL, v);
     sceGumPopMatrix();
+}
+
+
+static void init_road_texture(void) {
+    int x,y;
+    if(road_texture_ready) return;
+    for(y=0;y<32;++y) {
+        for(x=0;x<32;++x) {
+            unsigned int n=(unsigned int)(x*73+y*151+x*y*17+((x^y)*31));
+            int shade=34+(int)(n%18u);
+            if(((x*3+y*5)%29)==0) shade-=9;
+            if(((x+2*y)%37)==0) shade+=10;
+            if(shade<18) shade=18;
+            if(shade>66) shade=66;
+            road_texture[y*32+x]=0xff000000u|((unsigned int)shade<<16)|
+                                  ((unsigned int)shade<<8)|(unsigned int)shade;
+        }
+    }
+    road_texture_ready=1;
+}
+static void draw_textured_road(float x,float z,float half_x,float half_z) {
+    TextureVertex v[6];
+    float x0=x-half_x, x1=x+half_x, z0=z-half_z, z1=z+half_z;
+    float u=half_x*0.72f, w=half_z*0.72f;
+    unsigned int white=0xffffffffu;
+    v[0]=(TextureVertex){0.0f,0.0f,white,x0,0.008f,z0};
+    v[1]=(TextureVertex){0.0f,w,white,x0,0.008f,z1};
+    v[2]=(TextureVertex){u,w,white,x1,0.008f,z1};
+    v[3]=(TextureVertex){0.0f,0.0f,white,x0,0.008f,z0};
+    v[4]=(TextureVertex){u,w,white,x1,0.008f,z1};
+    v[5]=(TextureVertex){u,0.0f,white,x1,0.008f,z0};
+    sceGuTexMode(GU_PSM_8888,0,0,0);
+    sceGuTexImage(0,32,32,32,road_texture);
+    sceGuTexWrap(GU_REPEAT,GU_REPEAT);
+    sceGuTexFilter(GU_LINEAR,GU_LINEAR);
+    sceGuTexFunc(GU_TFX_MODULATE,GU_TCC_RGBA);
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGumDrawArray(GU_TRIANGLES,
+        GU_TEXTURE_32BITF|GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_3D,
+        6,NULL,v);
+    sceGuDisable(GU_TEXTURE_2D);
 }
 
 static void draw_building(const Building *b) {
@@ -597,6 +641,7 @@ static void draw_traffic_car(float x,float z,float yaw,unsigned int paint) {
 }
 
 static void setup_gu(void) {
+    init_road_texture();
     sceGuInit();
     sceGuStart(GU_DIRECT, display_list);
     sceGuDrawBuffer(GU_PSM_8888, (void*)0, BUF_WIDTH);
@@ -818,6 +863,8 @@ int main(void) {
             float lane = (float)i * 20.0f;
             draw_box(0,-0.08f,lane,70.0f,0.08f,4.4f,0xff292f35);
             draw_box(lane,-0.08f,0,4.4f,0.08f,70.0f,0xff292f35);
+            draw_textured_road(0.0f,lane,70.0f,4.4f);
+            draw_textured_road(lane,0.0f,4.4f,70.0f);
             draw_box(0,0.015f,lane+5.25f,70.0f,0.095f,0.82f,0xff92938f);
             draw_box(0,0.015f,lane-5.25f,70.0f,0.095f,0.82f,0xff92938f);
             draw_box(lane+5.25f,0.015f,0,0.82f,0.095f,70.0f,0xff92938f);
