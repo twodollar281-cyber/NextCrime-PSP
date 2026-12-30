@@ -235,19 +235,66 @@ static void draw_tree(float x, float z) {
     draw_box(x,0.19f,z,0.92f,0.035f,0.92f,0xff4d6742);
 }
 static void draw_civilian(float x,float z,float yaw,unsigned int jacket) {
+    unsigned int pants = 0xff252b35u;
+    unsigned int shoes = 0xff17191du;
+    unsigned int skin = 0xffbd896du;
+    unsigned int hair = (jacket == 0xff76533fu) ? 0xff3b2118u :
+                        (jacket == 0xff3c594du) ? 0xff17191bu : 0xff29221fu;
+    unsigned int shirt = shade_color(jacket,1.18f);
+    /* A complete low-poly human: layered torso, neck, head, face, articulated
+       arms, hands, two-part legs and shoes. Each NPC has a distinct palette. */
     sceGumPushMatrix();
     sceGumTranslate(&(ScePspFVector3){x,0.0f,z});
     sceGumRotateY(yaw);
-    draw_ellipsoid(0,1.43f,0,0.15f,0.19f,0.14f,0xffbd896d);
-    draw_ellipsoid(0,1.08f,0,0.29f,0.43f,0.20f,jacket);
-    draw_ellipsoid(0,1.78f,0,0.19f,0.25f,0.17f,0xffc99470);
-    draw_ellipsoid(0,1.96f,0.015f,0.20f,0.10f,0.18f,0xff29231f);
-    draw_ellipsoid(-0.31f,1.12f,0,0.09f,0.34f,0.10f,jacket);
-    draw_ellipsoid(0.31f,1.12f,0,0.09f,0.34f,0.10f,jacket);
-    draw_ellipsoid(-0.14f,0.38f,0,0.12f,0.38f,0.13f,0xff30343a);
-    draw_ellipsoid(0.14f,0.38f,0,0.12f,0.38f,0.13f,0xff30343a);
-    draw_ellipsoid(-0.14f,0.08f,-0.05f,0.14f,0.08f,0.22f,0xff17191d);
-    draw_ellipsoid(0.14f,0.08f,-0.05f,0.14f,0.08f,0.22f,0xff17191d);
+
+    /* Shoes and legs, with separate trouser sections and knees. */
+    draw_ellipsoid(-0.145f,0.105f,-0.055f,0.145f,0.085f,0.245f,shoes);
+    draw_ellipsoid( 0.145f,0.105f,-0.055f,0.145f,0.085f,0.245f,shoes);
+    draw_ellipsoid(-0.145f,0.39f,0.0f,0.125f,0.30f,0.135f,pants);
+    draw_ellipsoid( 0.145f,0.39f,0.0f,0.125f,0.30f,0.135f,pants);
+    draw_ellipsoid(-0.145f,0.68f,0.0f,0.145f,0.22f,0.155f,pants);
+    draw_ellipsoid( 0.145f,0.68f,0.0f,0.145f,0.22f,0.155f,pants);
+    draw_box(-0.145f,0.43f,-0.126f,0.085f,0.018f,0.014f,0xff555b62);
+    draw_box( 0.145f,0.43f,-0.126f,0.085f,0.018f,0.014f,0xff555b62);
+
+    /* Waist, chest and shoulder silhouette. */
+    draw_ellipsoid(0.0f,0.88f,0.0f,0.275f,0.19f,0.19f,pants);
+    draw_ellipsoid(0.0f,1.19f,0.0f,0.325f,0.36f,0.205f,jacket);
+    draw_ellipsoid(0.0f,1.43f,0.0f,0.34f,0.17f,0.205f,shirt);
+    draw_ellipsoid(0.0f,1.53f,0.0f,0.105f,0.12f,0.105f,skin);
+
+    /* Collar, jacket opening, buttons and pockets. */
+    draw_box(-0.075f,1.47f,-0.190f,0.075f,0.095f,0.025f,0xffd0d0c8);
+    draw_box( 0.075f,1.47f,-0.190f,0.075f,0.095f,0.025f,0xffd0d0c8);
+    draw_box(0.0f,1.20f,-0.209f,0.012f,0.25f,0.012f,0xffd1c5a8);
+    draw_box(-0.19f,1.18f,-0.190f,0.095f,0.095f,0.018f,shade_color(jacket,0.78f));
+    draw_box( 0.19f,1.18f,-0.190f,0.095f,0.095f,0.018f,shade_color(jacket,0.78f));
+
+    /* Upper arms, elbows, forearms and hands are separate forms. */
+    draw_ellipsoid(-0.345f,1.29f,0.0f,0.145f,0.205f,0.15f,jacket);
+    draw_ellipsoid( 0.345f,1.29f,0.0f,0.145f,0.205f,0.15f,jacket);
+    draw_ellipsoid(-0.405f,1.08f,-0.005f,0.105f,0.13f,0.11f,shade_color(jacket,0.88f));
+    draw_ellipsoid( 0.405f,1.08f,-0.005f,0.105f,0.13f,0.11f,shade_color(jacket,0.88f));
+    draw_ellipsoid(-0.425f,0.91f,-0.025f,0.085f,0.19f,0.09f,jacket);
+    draw_ellipsoid( 0.425f,0.91f,-0.025f,0.085f,0.19f,0.09f,jacket);
+    draw_ellipsoid(-0.425f,0.72f,-0.045f,0.085f,0.105f,0.085f,skin);
+    draw_ellipsoid( 0.425f,0.72f,-0.045f,0.085f,0.105f,0.085f,skin);
+
+    /* Ears, jaw, face, nose, eyes, brows and hair cap. */
+    draw_ellipsoid(0.0f,1.78f,0.0f,0.19f,0.245f,0.17f,skin);
+    draw_ellipsoid(-0.19f,1.79f,-0.005f,0.045f,0.075f,0.045f,skin);
+    draw_ellipsoid( 0.19f,1.79f,-0.005f,0.045f,0.075f,0.045f,skin);
+    draw_ellipsoid(0.0f,1.985f,0.012f,0.195f,0.105f,0.18f,hair);
+    draw_ellipsoid(-0.155f,1.91f,-0.012f,0.055f,0.12f,0.145f,hair);
+    draw_ellipsoid( 0.155f,1.91f,-0.012f,0.055f,0.12f,0.145f,hair);
+    draw_ellipsoid(-0.072f,1.815f,-0.158f,0.030f,0.022f,0.018f,0xfff4eee0);
+    draw_ellipsoid( 0.072f,1.815f,-0.158f,0.030f,0.022f,0.018f,0xfff4eee0);
+    draw_ellipsoid(-0.072f,1.815f,-0.174f,0.014f,0.018f,0.010f,0xff242326);
+    draw_ellipsoid( 0.072f,1.815f,-0.174f,0.014f,0.018f,0.010f,0xff242326);
+    draw_ellipsoid(-0.072f,1.85f,-0.158f,0.042f,0.012f,0.018f,hair);
+    draw_ellipsoid( 0.072f,1.85f,-0.158f,0.042f,0.012f,0.018f,hair);
+    draw_ellipsoid(0.0f,1.765f,-0.178f,0.028f,0.052f,0.030f,shade_color(skin,0.92f));
+    draw_ellipsoid(0.0f,1.705f,-0.166f,0.052f,0.014f,0.012f,0xff70463du);
     sceGumPopMatrix();
 }
 static void draw_mission_marker(float x,float z) {
