@@ -31,8 +31,8 @@ static float wheel_roll = 0.0f;
 static float car_pitch = 0.0f;
 static float walk_phase = 0.0f;
 static float npc_clock = 0.0f;
-static float traffic_x = -29.0f;
-static float traffic_z = 30.0f;
+static float traffic_x = -15.0f;
+static float traffic_z = 15.0f;
 static int driving = 0;
 static int story_stage = 0;
 static float camera_x=0.0f,camera_y=4.0f,camera_z=8.0f;
@@ -213,6 +213,7 @@ static void init_road_texture(void) {
                                   ((unsigned int)shade<<8)|(unsigned int)shade;
         }
     }
+    sceKernelDcacheWritebackInvalidateAll();
     road_texture_ready=1;
 }
 static void draw_textured_road(float x,float z,float half_x,float half_z) {
@@ -431,8 +432,8 @@ static void draw_crosswalk(void) {
 static void draw_street_scene(void) {
     int i;
     for (i=-6;i<=6;++i) {
-        draw_box(i*5.0f,0.018f,0,1.35f,0.018f,0.075f,0xffe7d58d);
-        draw_box(0,0.018f,i*5.0f,0.075f,0.018f,1.35f,0xffe7d58d);
+        draw_box(i*5.0f,0.018f,0,1.35f,0.018f,0.075f,0xffd7d4c8);
+        draw_box(0,0.018f,i*5.0f,0.075f,0.018f,1.35f,0xffd7d4c8);
     }
     draw_box(0,0.022f,-4.35f,65.0f,0.018f,0.045f,0xffd1d0c4);
     draw_box(0,0.022f, 4.35f,65.0f,0.018f,0.045f,0xffd1d0c4);
@@ -440,10 +441,10 @@ static void draw_street_scene(void) {
     draw_box( 4.35f,0.022f,0,0.045f,0.018f,65.0f,0xffd1d0c4);
     draw_crosswalk();
     for (i=-7;i<=7;++i) {
-        draw_box(i*4.0f,0.035f,6.25f,0.025f,0.012f,0.88f,0xffa7a69b);
-        draw_box(i*4.0f,0.035f,-6.25f,0.025f,0.012f,0.88f,0xffa7a69b);
-        draw_box(6.25f,0.035f,i*4.0f,0.88f,0.012f,0.025f,0xffa7a69b);
-        draw_box(-6.25f,0.035f,i*4.0f,0.88f,0.012f,0.025f,0xffa7a69b);
+        draw_box(i*4.0f,0.035f,6.25f,0.025f,0.012f,0.88f,0xff777d7b);
+        draw_box(i*4.0f,0.035f,-6.25f,0.025f,0.012f,0.88f,0xff777d7b);
+        draw_box(6.25f,0.035f,i*4.0f,0.88f,0.012f,0.025f,0xff777d7b);
+        draw_box(-6.25f,0.035f,i*4.0f,0.88f,0.012f,0.025f,0xff777d7b);
     }
     draw_box(-3.75f,0.04f,-2.5f,0.23f,0.014f,0.42f,0xff262b30);
     draw_box( 3.75f,0.04f, 2.5f,0.23f,0.014f,0.42f,0xff262b30);
@@ -775,8 +776,8 @@ int main(void) {
                 }
             }
             /* Traffic vehicles are solid: impacts stop and bounce the player's car. */
-            if ((fabsf(car_x-traffic_x) < 2.25f && fabsf(car_z-20.0f) < 3.55f) ||
-                (fabsf(car_x+20.0f) < 2.25f && fabsf(car_z-traffic_z) < 3.55f)) {
+            if ((fabsf(car_x-traffic_x) < 2.25f && fabsf(car_z) < 3.55f) ||
+                (fabsf(car_x) < 2.25f && fabsf(car_z-traffic_z) < 3.55f)) {
                 car_x = old_x; car_z = old_z; car_speed *= -0.30f;
             }
             if (fabsf(car_speed) < 0.025f) car_pitch = 0.0f;
@@ -810,8 +811,8 @@ int main(void) {
                 }
             }
             /* Pedestrians cannot walk through the moving traffic cars. */
-            if ((fabsf(player_x-traffic_x) < 1.35f && fabsf(player_z-20.0f) < 2.35f) ||
-                (fabsf(player_x+20.0f) < 1.35f && fabsf(player_z-traffic_z) < 2.35f)) {
+            if ((fabsf(player_x-traffic_x) < 1.35f && fabsf(player_z) < 2.35f) ||
+                (fabsf(player_x) < 1.35f && fabsf(player_z-traffic_z) < 2.35f)) {
                 player_x=old_x; player_z=old_z;
             }
         }
@@ -926,10 +927,10 @@ int main(void) {
         if (!driving) {
             draw_ellipsoid(player_x,0.018f,player_z,0.44f,0.022f,0.32f,0xff3d5038);
         }
-        draw_ellipsoid(traffic_x,0.018f,20.0f,1.16f,0.024f,1.92f,0xff343b35);
-        draw_ellipsoid(-20.0f,0.018f,traffic_z,1.16f,0.024f,1.92f,0xff343b35);
-        draw_traffic_car(traffic_x,20.0f,-PI*0.5f,0xff344f72);
-        draw_traffic_car(-20.0f,traffic_z,0.0f,0xffb8b9b4);
+        draw_ellipsoid(traffic_x,0.018f,0.0f,1.16f,0.024f,1.92f,0xff343b35);
+        draw_ellipsoid(0.0f,0.018f,traffic_z,1.16f,0.024f,1.92f,0xff343b35);
+        draw_traffic_car(traffic_x,0.0f,-PI*0.5f,0xff344f72);
+        draw_traffic_car(0.0f,traffic_z,0.0f,0xffb8b9b4);
         draw_car();
         if (!driving) draw_player();
 
