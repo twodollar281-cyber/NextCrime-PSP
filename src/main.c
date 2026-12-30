@@ -28,6 +28,10 @@ static float wheel_roll = 0.0f;
 static float car_pitch = 0.0f;
 static float walk_phase = 0.0f;
 static int driving = 0;
+static int story_stage = 0;
+static float camera_x=0.0f,camera_y=4.0f,camera_z=8.0f;
+static float camera_tx=0.0f,camera_ty=1.2f,camera_tz=0.0f;
+static int camera_ready=0;
 
 static const Vertex cube_vertices[] = {
     {0xff3030e0,-1,-1,1},{0xff3030e0,1,-1,1},{0xff5050ff,1,1,1},
@@ -229,6 +233,11 @@ static void draw_tree(float x, float z) {
     draw_ellipsoid(x,2.78f,z,0.45f,0.48f,0.44f,0xff4b9550);
     draw_box(x,0.10f,z,1.05f,0.10f,1.05f,0xff777b70);
     draw_box(x,0.19f,z,0.92f,0.035f,0.92f,0xff4d6742);
+}
+static void draw_mission_marker(float x,float z) {
+    draw_ellipsoid(x,0.12f,z,1.05f,0.10f,1.05f,0xffb87b28);
+    draw_box(x,1.55f,z,0.10f,1.35f,0.10f,0xffd69a35);
+    draw_ellipsoid(x,2.95f,z,0.42f,0.42f,0.42f,0xffffd45c);
 }
 static void draw_lamp(float x, float z) {
     draw_box(x,2.05f,z,0.075f,2.05f,0.075f,0xff35383b);
@@ -509,9 +518,11 @@ int main(void) {
         if (driving) {
             float old_x = car_x, old_z = car_z;
             float steer_target = 0.0f;
+            float analog_x = ((float)pad.Lx - 128.0f) / 128.0f;
+            if (analog_x > 0.16f || analog_x < -0.16f) steer_target = analog_x * 0.58f;
             if (pad.Buttons & PSP_CTRL_LEFT) steer_target = -0.48f;
             if (pad.Buttons & PSP_CTRL_RIGHT) steer_target = 0.48f;
-            car_steer += (steer_target - car_steer) * 0.22f;
+            car_steer += (steer_target - car_steer) * 0.16f;
 
             if (pad.Buttons & PSP_CTRL_UP) {
                 car_speed += (car_speed < 0.0f ? 0.020f : 0.009f);
@@ -548,24 +559,33 @@ int main(void) {
             if (fabsf(car_speed) < 0.025f) car_pitch = 0.0f;
             else car_pitch = (pad.Buttons & PSP_CTRL_UP) ? -0.025f : 0.018f;
         } else {
-            const float move = 0.13f, turn = 0.045f;
-            if (pad.Buttons & PSP_CTRL_LEFT) player_yaw -= turn;
-            if (pad.Buttons & PSP_CTRL_RIGHT) player_yaw += turn;
-            if (pad.Buttons & PSP_CTRL_UP) {
-                player_x += sinf(player_yaw)*move;
-                player_z -= cosf(player_yaw)*move;
-                moving = 1;
+            float analog_x=((float)pad.Lx-128.0f)/128.0f;
+            float analog_y=((float)pad.Ly-128.0f)/128.0f;
+            float forward=0.0f, old_x=player_x, old_z=player_z;
+            if(analog_x>0.16f||analog_x< -0.16f) player_yaw+=analog_x*0.052f;
+            if(pad.Buttons&PSP_CTRL_LEFT) player_yaw-=0.045f;
+            if(pad.Buttons&PSP_CTRL_RIGHT) player_yaw+=0.045f;
+            if(analog_y< -0.18f) forward=1.0f;
+            if(analog_y>0.18f) forward=-1.0f;
+            if(pad.Buttons&PSP_CTRL_UP) forward=1.0f;
+            if(pad.Buttons&PSP_CTRL_DOWN) forward=-1.0f;
+            if(forward!=0.0f) {
+                float move=0.105f*forward;
+                player_x+=sinf(player_yaw)*move;
+                player_z-=cosf(player_yaw)*move;
+                moving=1;
             }
-            if (pad.Buttons & PSP_CTRL_DOWN) {
-                player_x -= sinf(player_yaw)*move;
-                player_z += cosf(player_yaw)*move;
-                moving = 1;
+            if(moving) walk_phase+=0.22f;
+            if(player_x< -31.0f) player_x=-31.0f;
+            if(player_x>31.0f) player_x=31.0f;
+            if(player_z< -31.0f) player_z=-31.0f;
+            if(player_z>31.0f) player_z=31.0f;
+            for(i=0;i<(int)(sizeof(buildings)/sizeof(buildings[0]));++i) {
+                const Building *b=&buildings[i];
+                if(fabsf(player_x-b->x)<b->w+0.42f && fabsf(player_z-b->z)<b->d+0.42f) {
+                    player_x=old_x; player_z=old_z; break;
+                }
             }
-            if (moving) walk_phase += 0.18f;
-            if (player_x < -31.0f) player_x = -31.0f;
-            if (player_x > 31.0f) player_x = 31.0f;
-            if (player_z < -31.0f) player_z = -31.0f;
-            if (player_z > 31.0f) player_z = 31.0f;
         }
 
         sceGuStart(GU_DIRECT,display_list);
@@ -579,14 +599,25 @@ int main(void) {
         sceGumMatrixMode(GU_VIEW);
         sceGumLoadIdentity();
         {
-            float cx = driving ? car_x : player_x;
-            float cz = driving ? car_z : player_z;
-            float yaw = driving ? car_yaw : player_yaw;
-            float cam_distance = driving ? (9.2f + fabsf(car_speed)*2.4f) : 7.6f;
-            float cam_height = driving ? (4.4f + fabsf(car_speed)*0.9f) : 4.8f;
-            ScePspFVector3 eye = {cx-sinf(yaw)*cam_distance,cam_height,cz+cosf(yaw)*cam_distance};
-            ScePspFVector3 target = {cx+ sinf(yaw)*fabsf(car_speed)*2.0f,1.0f,cz-cosf(yaw)*fabsf(car_speed)*2.0f};
-            ScePspFVector3 up = {0.0f,1.0f,0.0f};
+            float cx=driving?car_x:player_x, cz=driving?car_z:player_z;
+            float yaw=driving?car_yaw:player_yaw, look=driving?car_speed:0.0f;
+            float dist=driving?(7.4f+fabsf(car_speed)*1.8f):5.8f;
+            float dx=cx-sinf(yaw)*dist, dy=driving?(3.35f+fabsf(car_speed)*0.55f):3.25f;
+            float dz=cz+cosf(yaw)*dist;
+            float tx=cx+sinf(yaw)*look*2.0f, ty=driving?1.0f:1.45f, tz=cz-cosf(yaw)*look*2.0f;
+            ScePspFVector3 eye,target,up={0.0f,1.0f,0.0f};
+            if(!camera_ready) {
+                camera_x=dx; camera_y=dy; camera_z=dz;
+                camera_tx=tx; camera_ty=ty; camera_tz=tz; camera_ready=1;
+            } else {
+                float follow=driving?0.13f:0.18f;
+                camera_x+=(dx-camera_x)*follow; camera_y+=(dy-camera_y)*follow;
+                camera_z+=(dz-camera_z)*follow;
+                camera_tx+=(tx-camera_tx)*0.20f; camera_ty+=(ty-camera_ty)*0.20f;
+                camera_tz+=(tz-camera_tz)*0.20f;
+            }
+            eye.x=camera_x; eye.y=camera_y; eye.z=camera_z;
+            target.x=camera_tx; target.y=camera_ty; target.z=camera_tz;
             sceGumLookAt(&eye,&target,&up);
         }
         sceGumMatrixMode(GU_MODEL);
@@ -639,6 +670,7 @@ int main(void) {
         draw_bench(-9.2f,-7.0f); draw_bench(9.2f,7.0f);
         draw_traffic_light(-4.75f,-4.75f,0);
         draw_traffic_light(4.75f,4.75f,1);
+        if(story_stage==1) draw_mission_marker(18.0f,18.0f);
 
         /* Soft ground contact shadows help both models sit naturally in the scene. */
         draw_ellipsoid(car_x,0.018f,car_z,1.38f,0.025f,1.92f,0xff343b35);
@@ -653,22 +685,27 @@ int main(void) {
         sceDisplayWaitVblankStart();
         sceGuSwapBuffers();
 
+        if(story_stage==0 && driving) story_stage=1;
+        if(story_stage==1 && driving &&
+           sqrtf((car_x-18.0f)*(car_x-18.0f)+(car_z-18.0f)*(car_z-18.0f))<4.0f) {
+            story_stage=2; car_speed=0.0f;
+        }
         pspDebugScreenSetXY(1,1);
         pspDebugScreenSetTextColor(0xffffffff);
-        pspDebugScreenPrintf("NEXTCRIME PSP - CITY & CHARACTER\n");
-        if (driving) {
-            pspDebugScreenPrintf("DRIVING  | D-PAD: STEER / DRIVE\n");
-            pspDebugScreenPrintf("TRIANGLE: EXIT VEHICLE\n");
-            pspDebugScreenPrintf("Speed: %.2f\n",car_speed);
+        pspDebugScreenPrintf("NEXTCRIME  |  STORY MODE\n");
+        if(story_stage==0) {
+            pspDebugScreenPrintf("MISSION 01: THE FIRST RIDE\n");
+            pspDebugScreenPrintf("Find your red car. Press TRIANGLE.\n");
+        } else if(story_stage==1) {
+            pspDebugScreenPrintf("MISSION 01: REACH THE SAFEHOUSE\n");
+            pspDebugScreenPrintf("Follow the gold marker.\n");
         } else {
-            pspDebugScreenPrintf("D-PAD: WALK / TURN\n");
-            if (distance < 3.0f)
-                pspDebugScreenPrintf("TRIANGLE: ENTER CAR\n");
-            else
-                pspDebugScreenPrintf("Approach the red car to enter\n");
-            pspDebugScreenPrintf("Position: %.1f, %.1f\n",player_x,player_z);
+            pspDebugScreenPrintf("MISSION COMPLETE\n");
+            pspDebugScreenPrintf("The city is only getting started...\n");
         }
-        pspDebugScreenPrintf("Build 1.0 - low-poly vehicle mesh");
+        if(driving) pspDebugScreenPrintf("DRIVE: ANALOG / D-PAD | TRIANGLE: EXIT\n");
+        else pspDebugScreenPrintf("MOVE: ANALOG / D-PAD | TRIANGLE: ENTER\n");
+        pspDebugScreenPrintf("Build 1.1 - camera, controls & story");
     }
     sceGuTerm();
     sceKernelExitGame();
