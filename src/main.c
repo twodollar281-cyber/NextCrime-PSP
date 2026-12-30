@@ -735,9 +735,15 @@ int main(void) {
         draw_traffic_light(4.75f,4.75f,1);
         if(story_stage==1) draw_mission_marker(18.0f,18.0f);
         if(story_stage==2) draw_mission_marker(18.0f,18.0f);
+        /* Street population: individually placed people with varied outfits. */
         draw_civilian(-9.0f,13.0f,0.4f,0xff526c83);
         draw_civilian(24.0f,-13.0f,-1.1f,0xff76533f);
         draw_civilian(18.0f,18.0f,2.7f,0xff3c594d);
+        draw_civilian(-16.0f,8.0f,1.2f,0xff765b78);
+        draw_civilian(14.0f,-8.0f,-0.5f,0xff9a6339);
+        draw_civilian(-23.0f,-17.0f,2.0f,0xff3e6570);
+        draw_civilian(27.0f,18.0f,-2.4f,0xff6d7045);
+        draw_civilian(-17.0f,25.0f,0.8f,0xff8a4440);
 
         /* Soft ground contact shadows help both models sit naturally in the scene. */
         draw_ellipsoid(car_x,0.018f,car_z,1.38f,0.025f,1.92f,0xff343b35);
